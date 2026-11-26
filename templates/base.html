@@ -28,7 +28,7 @@
                     {% endif %}
 
                     {% if user.is_editor %}
-                        <a href="#">Review Queue</a>
+                        <a href="{% url 'review_queue' %}">Review Queue</a>
                         {# TODO link to Newsletters #}
                     {% endif %}
 

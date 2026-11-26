@@ -2,6 +2,7 @@
 news_station/views.py
 The article list and article detail pages.
 """
+from functools import wraps
 
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth import get_user_model
@@ -232,3 +233,45 @@ def unsubscribe_journalist(request, pk):
     set_subscription(request, "subscribed_journalists", journalist, False)
     messages.success(request, f"You have unfollowed {journalist.username}.")
     return redirect("journalist_detail", pk=pk)
+
+
+def editor_required(view):
+    """Allow only users with the Editor role (403 for everyone else)."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_editor:
+            raise PermissionDenied("Editors only.")
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+@login_required
+@editor_required
+def review_queue(request):
+    """List unapproved articles, oldest first."""
+    articles = (
+        Article.objects.filter(approved=False)
+        .select_related("author", "publisher")
+        .order_by("created_at")
+    )
+    return render(
+        request, "news_station/review_queue.html", {"articles": articles}
+    )
+
+
+@login_required
+@editor_required
+@require_POST
+def approve_article(request, pk):
+    """Approve an article (POST only). Saving fires the approval signal."""
+    article = get_object_or_404(Article, pk=pk)
+    if article.approved:
+        messages.info(request, "That article is already approved.")
+    else:
+        article.approved = True
+        article.approved_by = request.user
+        article.save()
+        messages.success(request, f'"{article.title}" has been approved.')
+    return redirect("review_queue")

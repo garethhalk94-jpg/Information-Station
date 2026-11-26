@@ -46,4 +46,10 @@ urlpatterns = [
         views.unsubscribe_journalist,
         name="unsubscribe_journalist",
     ),
+    path("review/", views.review_queue, name="review_queue"),
+    path(
+        "articles/<int:pk>/approve/",
+        views.approve_article,
+        name="approve_article"
+    ),
 ]
