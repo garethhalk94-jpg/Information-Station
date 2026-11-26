@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+ 
+{% block title %}{{ publisher.name }} | Information Station{% endblock %}
+ 
+{% block content %}
+
+{% if user.is_authenticated and user.is_reader %}
+    {% if is_subscribed %}
+        <form method="post"
+              action="{% url 'unsubscribe_publisher' publisher.pk %}">
+            {% csrf_token %}
+            <button type="submit">Unsubscribe</button>
+        </form>
+    {% else %}
+        <form method="post"
+              action="{% url 'subscribe_publisher' publisher.pk %}">
+            {% csrf_token %}
+            <button type="submit">Subscribe</button>
+        </form>
+    {% endif %}
+{% endif %}
+
+{% endblock %}

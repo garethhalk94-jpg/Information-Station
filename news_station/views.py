@@ -197,6 +197,7 @@ def set_subscription(request, field, target, subscribe):
 @login_required
 @require_POST
 def subscribe_publisher(request, pk):
+    """DOC STRING"""
     publisher = get_object_or_404(Publisher, pk=pk)
     set_subscription(request, "subscribed_publishers", publisher, True)
     messages.success(request, f"You are now subscribed to {publisher.name}.")
@@ -206,6 +207,7 @@ def subscribe_publisher(request, pk):
 @login_required
 @require_POST
 def unsubscribe_publisher(request, pk):
+    """DOC STRING"""
     publisher = get_object_or_404(Publisher, pk=pk)
     set_subscription(request, "subscribed_publishers", publisher, False)
     messages.success(request, f"You have unsubscribed from {publisher.name}.")
@@ -215,6 +217,7 @@ def unsubscribe_publisher(request, pk):
 @login_required
 @require_POST
 def subscribe_journalist(request, pk):
+    """DOC STRING"""
     journalist = get_object_or_404(get_user_model(), pk=pk, role="journalist")
     set_subscription(request, "subscribed_journalists", journalist, True)
     messages.success(request, f"You are now following {journalist.username}.")
@@ -224,6 +227,7 @@ def subscribe_journalist(request, pk):
 @login_required
 @require_POST
 def unsubscribe_journalist(request, pk):
+    """DOC STRING"""
     journalist = get_object_or_404(get_user_model(), pk=pk, role="journalist")
     set_subscription(request, "subscribed_journalists", journalist, False)
     messages.success(request, f"You have unfollowed {journalist.username}.")

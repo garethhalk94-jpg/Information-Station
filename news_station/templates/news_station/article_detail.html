@@ -7,9 +7,9 @@
     <h1>{{ article.title }}</h1>
  
     <p>
-        By {{ article.author.username }}
+        By <a href="{% url 'journalist_detail' article.author.pk %}">{{ article.author.username }}</a>
         {% if article.publisher %}
-            for {{ article.publisher.name }}
+            for <a href="{% url 'publisher_detail' article.publisher.pk %}">{{ article.publisher.name }}</a>
         {% else %}
             (Independent)
         {% endif %}

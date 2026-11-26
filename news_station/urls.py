@@ -17,4 +17,33 @@ urlpatterns = [
         name="delete_article"
     ),
     path("my_articles/", views.my_articles, name="my_articles"),
+    path(
+        "publishers/<int:pk>/",
+        views.publisher_detail,
+        name="publisher_detail",
+    ),
+    path(
+        "publishers/<int:pk>/subscribe/",
+        views.subscribe_publisher,
+        name="subscribe_publisher",
+    ),
+    path(
+        "publishers/<int:pk>/unsubscribe/",
+        views.unsubscribe_publisher,
+        name="unsubscribe_publisher",
+    ),
+    path(
+        "journalists/<int:pk>/",
+        views.journalist_detail,
+        name="journalist_detail"),
+    path(
+        "journalists/<int:pk>/subscribe/",
+        views.subscribe_journalist,
+        name="subscribe_journalist",
+    ),
+    path(
+        "journalists/<int:pk>/unsubscribe/",
+        views.unsubscribe_journalist,
+        name="unsubscribe_journalist",
+    ),
 ]
