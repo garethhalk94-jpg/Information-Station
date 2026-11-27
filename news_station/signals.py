@@ -91,9 +91,17 @@ def log_to_approved_api(article):
         "content": article.content,
         "author": article.author.username,
         "publisher": article.publisher.name if article.publisher else None,
+        "approved_by": (
+            article.approved_by.username if article.approved_by else None
+        ),
     }
     try:
-        response = requests.post(APPROVED_API_URL, json=payload, timeout=5)
+        response = requests.post(
+            APPROVED_API_URL,
+            json=payload,
+            headers={"X-API-Key": getattr(settings, "APPROVED_API_KEY", "")},
+            timeout=5,
+        )
         response.raise_for_status()
     except requests.RequestException:
         logger.exception("Could not log article %s to the API", article.pk)

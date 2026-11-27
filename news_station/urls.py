@@ -14,7 +14,7 @@ urlpatterns = [
     path(
         "articles/<int:pk>/delete/",
         views.delete_article,
-        name="delete_article"
+        name="delete_article",
     ),
     path("my_articles/", views.my_articles, name="my_articles"),
     path(
@@ -35,7 +35,8 @@ urlpatterns = [
     path(
         "journalists/<int:pk>/",
         views.journalist_detail,
-        name="journalist_detail"),
+        name="journalist_detail",
+    ),
     path(
         "journalists/<int:pk>/subscribe/",
         views.subscribe_journalist,
@@ -50,6 +51,6 @@ urlpatterns = [
     path(
         "articles/<int:pk>/approve/",
         views.approve_article,
-        name="approve_article"
+        name="approve_article",
     ),
 ]

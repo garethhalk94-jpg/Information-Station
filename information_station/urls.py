@@ -22,5 +22,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("user_station.urls")),
     path("", include("news_station.urls")),
-    # path("api/v1/", include("api.urls")),
+    path("api/", include("news_station.api_urls")),
 ]

@@ -98,9 +98,7 @@ class EditDeleteArticleTests(TestCase):
             reverse("delete_article", args=[self.article.pk])
         )
         self.assertRedirects(response, reverse("home"))
-        self.assertFalse(
-            Article.objects.filter(pk=self.article.pk).exists()
-        )
+        self.assertFalse(Article.objects.filter(pk=self.article.pk).exists())
 
     def test_delete_requires_post(self):
         self.client.force_login(self.owner)

@@ -160,3 +160,14 @@ LOGIN_REDIRECT_URL = "/"
 
 if "test" in sys.argv:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Shared secret that the approval signal sends to /api/approved/.
+APPROVED_API_KEY = os.environ.get("APPROVED_API_KEY", "")
+
+# Show this app's INFO messages in the runserver terminal.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"news_station": {"handlers": ["console"], "level": "INFO"}},
+}

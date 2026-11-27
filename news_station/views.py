@@ -2,12 +2,14 @@
 news_station/views.py
 The article list and article detail pages.
 """
+
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.views.decorators.http import require_POST
+
 # from django.core.exceptions import ValidationError
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
@@ -32,6 +34,7 @@ def home(request):
 
 
 # ***** ARTICLE VIEWS - START *****
+
 
 @login_required
 @permission_required("news_station.add_article", raise_exception=True)
