@@ -55,9 +55,7 @@ urlpatterns = [
     ),
     path("newsletters/", views.newsletter_list, name="newsletter_list"),
     path(
-        "newsletters/new/",
-        views.create_newsletter,
-        name="create_newsletter"
+        "newsletters/new/", views.create_newsletter, name="create_newsletter"
     ),
     path("newsletters/mine/", views.my_newsletters, name="my_newsletters"),
     path(

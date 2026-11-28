@@ -58,9 +58,11 @@ def create_article(request):
             article = form.save()
             messages.success(
                 request,
-                "Article published."
-                if article.approved
-                else "Article submitted for approval.",
+                (
+                    "Article published."
+                    if article.approved
+                    else "Article submitted for approval."
+                ),
             )
             return redirect("article_detail", pk=article.pk)
     else:
