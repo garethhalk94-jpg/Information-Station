@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-import requests  # noqa
+import requests
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
@@ -236,7 +236,17 @@ class JournalistApiTests(ApiTestBase):
         PUT or DELETE as other_journalist on self.approved.
         Expect 403, then check the article is unchanged.
         """
-        self.skipTest("not written yet")
+        self.authenticate(self.other_journalist)
+
+        response = self.client.put(
+            reverse("api_article_detail", args=[self.approved.pk]),
+            {"title": "edited", "content": "body"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.approved.refresh_from_db()
+        self.assertEqual(self.approved.title, "Approved")
 
     def test_journalist_edit_resets_approval(self):
         """
@@ -244,7 +254,18 @@ class JournalistApiTests(ApiTestBase):
         PUT as self.journalist on self.approved.
         Use refresh_from_db() and assert approved is False.
         """
-        self.skipTest("not written yet")
+        self.authenticate(self.journalist)
+
+        response = self.client.put(
+            reverse("api_article_detail", args=[self.approved.pk]),
+            {"title": "edited", "content": "body"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.approved.refresh_from_db()
+        self.assertEqual(self.approved.title, "edited")
+        self.assertFalse(self.approved.approved)
 
 
 class EditorApiTests(ApiTestBase):
@@ -256,14 +277,33 @@ class EditorApiTests(ApiTestBase):
         Expect 200, then refresh_from_db() and
         assert approved is True and approved_by == self.editor.
         """
-        self.skipTest("not written yet")
+        self.authenticate(self.editor)
+
+        response = self.client.put(
+            reverse("api_article_detail", args=[self.draft.pk]),
+            {"title": "Draft", "content": "Body", "approved": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.draft.refresh_from_db()
+        self.assertTrue(self.draft.approved)
+        self.assertEqual(self.draft.approved_by, self.editor)
+        self.mock_post.assert_called_once()
 
     def test_editor_can_delete(self):
         """
         HINT:
         DELETE as editor. Expect 204 and exists() is False.
         """
-        self.skipTest("not written yet")
+        self.authenticate(self.editor)
+
+        response = self.client.delete(
+            reverse("api_article_detail", args=[self.approved.pk])
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Article.objects.filter(pk=self.approved.pk).exists())
 
 
 class ApprovalSignalTests(ApiTestBase):
@@ -301,7 +341,16 @@ class ApprovalSignalTests(ApiTestBase):
         HINT:
         Approve twice, then assert self.mock_post.call_count == 1
         """
-        self.skipTest("not written yet")
+        self.reader.subscribed_journalists.add(self.journalist)
+
+        with patch("news_station.signals.EmailMessage") as mock_email:
+            first = self.approve_draft()
+            second = self.approve_draft()
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(mock_email.return_value.send.call_count, 1)
+        self.assertEqual(self.mock_post.call_count, 1)
 
     def test_api_failure_does_not_undo_approval(self):
         """
@@ -309,12 +358,29 @@ class ApprovalSignalTests(ApiTestBase):
         Set self.mock_post.side_effect = requests.RequestException
         (import requests), approve, expect 200 and approved True.
         """
-        self.skipTest("not written yet")
+        self.mock_post.side_effect = requests.RequestException
+
+        with self.assertLogs("news_station.signals", level="ERROR"):
+            response = self.approve_draft()
+
+        self.assertEqual(response.status_code, 200)
+        self.draft.refresh_from_db()
+        self.assertTrue(self.draft.approved)
+        self.mock_post.assert_called_once()
 
 
 @override_settings(APPROVED_API_KEY="secret")
 class ApprovedLogEndpointTests(ApiTestBase):
     """Right key gives 201, wrong or missing key gives 403."""
+
+    def post_to_log(self, **headers):
+        """POST a sample approved article to the log endpoint."""
+        return self.client.post(
+            reverse("api_approved"),
+            {"id": 1, "title": "T", "content": "C"},
+            format="json",
+            **headers,
+        )
 
     def test_right_key_returns_201(self):
         """
@@ -323,10 +389,17 @@ class ApprovedLogEndpointTests(ApiTestBase):
         HTTP_X_API_KEY="secret". No authenticate() call is needed,
         because this endpoint does not use user tokens.
         """
-        self.skipTest("not written yet")
+        response = self.post_to_log(HTTP_X_API_KEY="secret")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["status"], "logged")
 
     def test_wrong_key_returns_403(self):
-        self.skipTest("not written yet")
+        response = self.post_to_log(HTTP_X_API_KEY="wrong")
+
+        self.assertEqual(response.status_code, 403)
 
     def test_missing_key_returns_403(self):
-        self.skipTest("not written yet")
+        response = self.post_to_log()
+
+        self.assertEqual(response.status_code, 403)
