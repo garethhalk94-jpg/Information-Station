@@ -1,1 +1,28 @@
-<!-- a loop of title (linked), author, and date, with an {% empty %} message. -->
+{% extends "base.html" %}
+
+{% block title %}Newsletters | Information Station{% endblock %}
+
+{% block content %}
+<h1>Newsletters</h1>
+
+{% if perms.news_station.add_newsletter %}
+    <p><a href="{% url 'create_newsletter' %}">Create a newsletter</a></p>
+{% endif %}
+
+{% for newsletter in newsletters %}
+    <article>
+        <h2>
+            <a href="{% url 'newsletter_detail' newsletter.pk %}">{{ newsletter.title }}</a>
+        </h2>
+
+        <p>
+            By <a href="{% url 'journalist_detail' newsletter.author.pk %}">{{ newsletter.author.username }}</a>
+            &middot; {{ newsletter.created_at|date:"j F Y" }}
+        </p>
+
+        <p>{{ newsletter.description|truncatewords:30 }}</p>
+    </article>
+{% empty %}
+    <p>There are no newsletters to show yet.</p>
+{% endfor %}
+{% endblock %}

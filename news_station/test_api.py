@@ -8,7 +8,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from news_station.models import Article
+from news_station.models import Article, Publisher
 from user_station.models import CustomUser
 
 
@@ -22,7 +22,7 @@ class ApiTestBase(APITestCase):
     """Shared users, articles and mocks for the API tests."""
 
     def setUp(self):
-        # Never let a test POST to a real dev server.
+
         patcher = patch("news_station.signals.requests.post")
         self.mock_post = patcher.start()
         self.addCleanup(patcher.stop)
@@ -32,14 +32,21 @@ class ApiTestBase(APITestCase):
         self.other_journalist = make_user("john", "journalist")
         self.editor = make_user("edith", "editor")
 
+        self.publisher = Publisher.objects.create(name="Daily Planet")
+        self.publisher.journalists.add(self.journalist)
+
         self.approved = Article.objects.create(
             title="Approved",
             content="Body",
             author=self.journalist,
+            publisher=self.publisher,
             approved=True,
         )
         self.draft = Article.objects.create(
-            title="Draft", content="Body", author=self.journalist
+            title="Draft",
+            content="Body",
+            author=self.journalist,
+            publisher=self.publisher,
         )
         # Creating the approved article fired the signal; start from zero.
         self.mock_post.reset_mock()
@@ -203,7 +210,7 @@ class JournalistApiTests(ApiTestBase):
 
         response = self.client.post(
             reverse("api_article_list"),
-            {"title": "T", "content": "C"},
+            {"title": "T", "content": "C", "publisher": self.publisher.pk},
             format="json",
         )
 
@@ -222,13 +229,32 @@ class JournalistApiTests(ApiTestBase):
 
         response = self.client.post(
             reverse("api_article_list"),
-            {"title": "New", "content": "C", "approved": True},
+            {
+                "title": "New",
+                "content": "C",
+                "approved": True,
+                "publisher": self.publisher.pk,
+            },
             format="json",
         )
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("approved", response.data)
         self.assertFalse(Article.objects.filter(title="New").exists())
+
+    def test_independent_article_is_auto_approved(self):
+        self.authenticate(self.journalist)
+
+        response = self.client.post(
+            reverse("api_article_list"),
+            {"title": "Solo", "content": "C"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data["approved"])
+        self.assertIsNone(response.data.get("approved_by"))
+        self.mock_post.assert_called_once()
 
     def test_journalist_cannot_edit_other_journalists_article(self):
         """
@@ -247,6 +273,16 @@ class JournalistApiTests(ApiTestBase):
         self.assertEqual(response.status_code, 403)
         self.approved.refresh_from_db()
         self.assertEqual(self.approved.title, "Approved")
+
+    def test_journalist_cannot_delete_other_journalists_article(self):
+        self.authenticate(self.other_journalist)
+
+        response = self.client.delete(
+            reverse("api_article_detail", args=[self.approved.pk])
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Article.objects.filter(pk=self.approved.pk).exists())
 
     def test_journalist_edit_resets_approval(self):
         """
@@ -401,5 +437,11 @@ class ApprovedLogEndpointTests(ApiTestBase):
 
     def test_missing_key_returns_403(self):
         response = self.post_to_log()
+
+        self.assertEqual(response.status_code, 403)
+
+    @override_settings(APPROVED_API_KEY="")
+    def test_no_server_key_rejects_everything(self):
+        response = self.post_to_log(HTTP_X_API_KEY="")
 
         self.assertEqual(response.status_code, 403)

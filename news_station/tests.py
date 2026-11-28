@@ -1,12 +1,25 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
 
-from news_station.models import Article
+from news_station.models import Article, Publisher
 from user_station.models import CustomUser
 
 
-class CreateArticleTests(TestCase):
+class NoNetworkTestCase(TestCase):
+    """TestCase that blocks the approval signal's real HTTP call."""
+
     def setUp(self):
+        super().setUp()
+        patcher = patch("news_station.signals.requests.post")
+        self.mock_post = patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class CreateArticleTests(NoNetworkTestCase):
+    def setUp(self):
+        super().setUp()
         self.journalist = CustomUser.objects.create_user(
             "jane", "jane@example.com", "Pass12345!", role="journalist"
         )
@@ -17,8 +30,17 @@ class CreateArticleTests(TestCase):
 
     def test_journalist_can_create_article(self):
         self.client.force_login(self.journalist)
+
+        self.publisher = Publisher.objects.create(name="Daily Planet")
+        self.publisher.journalists.add(self.journalist)
+
         response = self.client.post(
-            self.url, {"title": "Hello", "content": "Body", "publisher": ""}
+            self.url,
+            {
+                "title": "Hello",
+                "content": "Body",
+                "publisher": self.publisher.pk,
+            },
         )
         article = Article.objects.get(title="Hello")
         self.assertRedirects(
@@ -27,14 +49,22 @@ class CreateArticleTests(TestCase):
         self.assertEqual(article.author, self.journalist)
         self.assertFalse(article.approved)
 
+    def test_independent_article_is_published_immediately(self):
+        self.client.force_login(self.journalist)
+        self.client.post(
+            self.url, {"title": "Solo", "content": "Body", "publisher": ""}
+        )
+        self.assertTrue(Article.objects.get(title="Solo").approved)
+
     def test_reader_cannot_create_article(self):
         self.client.force_login(self.reader)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 403)
 
 
-class EditDeleteArticleTests(TestCase):
+class EditDeleteArticleTests(NoNetworkTestCase):
     def setUp(self):
+        super().setUp()
         self.owner = CustomUser.objects.create_user(
             "jane", "jane@example.com", "Pass12345!", role="journalist"
         )
@@ -54,9 +84,12 @@ class EditDeleteArticleTests(TestCase):
     def test_other_journalist_cannot_edit(self):
         self.client.force_login(self.other)
         response = self.client.post(
-            reverse("edit_article", args=[self.article.pk])
+            reverse("edit_article", args=[self.article.pk]),
+            {"title": "Edit", "content": "Body", "publisher": ""},
         )
         self.assertEqual(response.status_code, 404)
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.title, "Original")
 
     def test_other_journalist_cannot_delete(self):
         self.client.force_login(self.other)

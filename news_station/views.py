@@ -56,7 +56,12 @@ def create_article(request):
         form = ArticleForm(request.POST, user=request.user)
         if form.is_valid():
             article = form.save()
-            messages.success(request, "Article submitted for approval.")
+            messages.success(
+                request,
+                "Article published."
+                if article.approved
+                else "Article submitted for approval.",
+            )
             return redirect("article_detail", pk=article.pk)
     else:
         form = ArticleForm(user=request.user)

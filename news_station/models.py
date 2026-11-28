@@ -81,6 +81,13 @@ class Article(models.Model):
                     "The author is not a journalist at this publisher."
                 )
 
+    def save(self, *args, **kwargs):
+        """Independent articles (no publisher) skip editor approval"""
+
+        if self.publisher_id is None:
+            self.approved = True
+        super().save(*args, **kwargs)
+
 
 class Newsletter(models.Model):
     """A curated collection of articles created by a journalist."""
