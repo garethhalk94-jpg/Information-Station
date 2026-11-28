@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ heading }} | Information Station{% endblock %}
+
+{% block content %}
+<h1>{{ heading }}</h1>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit">Save newsletter</button>
+</form>
+
+<p><a href="{% url 'newsletter_list' %}">Cancel</a></p>
+{% endblock %}

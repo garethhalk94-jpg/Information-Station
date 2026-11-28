@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{{ newsletter.title }} | Information Station{% endblock %}
+
+{% block content %}
+<h1>{{ newsletter.title }}</h1>
+<p>
+    By {{ newsletter.author.username }}
+    &middot; {{ newsletter.created_at|date:"j F Y" }}
+</p>
+<p>{{ newsletter.description }}</p>
+
+<h2>Articles</h2>
+<ul>
+    {% for article in articles %}
+        <li>
+            <a href="{% url 'article_detail' article.pk %}">{{ article.title }}</a>
+            by {{ article.author.username }}
+        </li>
+    {% empty %}
+        <li>This newsletter has no articles yet.</li>
+    {% endfor %}
+</ul>
+
+{% if user == newsletter.author or user.is_editor %}
+    {% if perms.news_station.change_newsletter %}
+        <p><a href="{% url 'edit_newsletter' newsletter.pk %}">Edit newsletter</a></p>
+    {% endif %}
+    {% if perms.news_station.delete_newsletter %}
+        <form method="post"
+              action="{% url 'delete_newsletter' newsletter.pk %}"
+              onsubmit="return confirm('Delete this newsletter?');">
+            {% csrf_token %}
+            <button type="submit">Delete newsletter</button>
+        </form>
+    {% endif %}
+{% endif %}
+
+<p><a href="{% url 'newsletter_list' %}">&larr; All newsletters</a></p>
+{% endblock %}

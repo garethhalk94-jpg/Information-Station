@@ -18,6 +18,7 @@
 
             <div>
                 <a href="{% url 'home' %}">Home</a>
+                <a href="{% url 'newsletter_list' %}">Newsletters</a>
 
                 {% if user.is_authenticated %}
 
@@ -35,7 +36,7 @@
                     {% if user.is_journalist %}
                         <a href="{% url 'my_articles' %}">My Articles</a>
                         <a href="{% url 'create_article' %}">New Article</a>
-                        <a href="#">My Newsletters</a>
+                        <a href="{% url 'my_newsletters' %}">My Newsletters</a>
                     {% endif %}
 
                     <span>{{ user.username }}</span>

@@ -53,4 +53,26 @@ urlpatterns = [
         views.approve_article,
         name="approve_article",
     ),
+    path("newsletters/", views.newsletter_list, name="newsletter_list"),
+    path(
+        "newsletters/new/",
+        views.create_newsletter,
+        name="create_newsletter"
+    ),
+    path("newsletters/mine/", views.my_newsletters, name="my_newsletters"),
+    path(
+        "newsletters/<int:pk>/",
+        views.newsletter_detail,
+        name="newsletter_detail",
+    ),
+    path(
+        "newsletters/<int:pk>/edit/",
+        views.edit_newsletter,
+        name="edit_newsletter",
+    ),
+    path(
+        "newsletters/<int:pk>/delete/",
+        views.delete_newsletter,
+        name="delete_newsletter",
+    ),
 ]

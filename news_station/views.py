@@ -16,8 +16,8 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
-from .models import Article, Publisher
-from .forms import ArticleForm
+from .models import Article, Publisher, Newsletter
+from .forms import ArticleForm, NewsletterForm
 
 
 def home(request):
@@ -34,8 +34,6 @@ def home(request):
 
 
 # ***** ARTICLE VIEWS - START *****
-
-
 @login_required
 @permission_required("news_station.add_article", raise_exception=True)
 def my_articles(request):
@@ -278,3 +276,119 @@ def approve_article(request, pk):
         article.save()
         messages.success(request, f'"{article.title}" has been approved.')
     return redirect("review_queue")
+
+
+def get_editable_newsletter(user, pk):
+    """
+    Return a newsletter the user may change, or raise a 404.
+
+    Editors can change any newsletter; journalists only their own.
+    """
+    if user.is_editor:
+        return get_object_or_404(Newsletter, pk=pk)
+    return get_object_or_404(Newsletter, pk=pk, author=user)
+
+
+def newsletter_list(request):
+    """List all newsletters, newest first."""
+    newsletters = Newsletter.objects.select_related("author")
+    return render(
+        request,
+        "news_station/newsletter_list.html",
+        {"newsletters": newsletters},
+    )
+
+
+def newsletter_detail(request, pk):
+    """Show a newsletter and its approved articles."""
+    newsletter = get_object_or_404(
+        Newsletter.objects.select_related("author"), pk=pk
+    )
+    articles = newsletter.articles.filter(approved=True).select_related(
+        "author", "publisher"
+    )
+    return render(
+        request,
+        "news_station/newsletter_detail.html",
+        {"newsletter": newsletter, "articles": articles},
+    )
+
+
+@login_required
+@permission_required("news_station.add_newsletter", raise_exception=True)
+def create_newsletter(request):
+    """Create a newsletter owned by the logged-in journalist."""
+    if request.method == "POST":
+        form = NewsletterForm(request.POST, user=request.user)
+        if form.is_valid():
+            newsletter = form.save()
+            messages.success(request, "Newsletter created.")
+            return redirect("newsletter_detail", pk=newsletter.pk)
+    else:
+        form = NewsletterForm(user=request.user)
+
+    return render(
+        request,
+        "news_station/newsletter_form.html",
+        {"form": form, "heading": "New Newsletter"},
+    )
+
+
+@login_required
+@permission_required("news_station.add_newsletter", raise_exception=True)
+def my_newsletters(request):
+    """List the logged-in journalist's newsletters."""
+    newsletters = request.user.newsletters.all()
+    return render(
+        request,
+        "news_station/my_newsletters.html",
+        {"newsletters": newsletters},
+    )
+
+
+@login_required
+@permission_required("news_station.change_newsletter", raise_exception=True)
+def edit_newsletter(request, pk):
+    """
+    Edit a newsletter's title, description or articles.
+
+    Journalists can edit their own newsletters; editors can edit any.
+    """
+
+    newsletter = get_editable_newsletter(request.user, pk)
+
+    if request.method == "POST":
+        form = NewsletterForm(
+            request.POST, instance=newsletter, user=request.user
+        )
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Newsletter updated.")
+            return redirect("newsletter_detail", pk=newsletter.pk)
+    else:
+        form = NewsletterForm(instance=newsletter, user=request.user)
+
+    return render(
+        request,
+        "news_station/newsletter_form.html",
+        {
+            "form": form,
+            "newsletter": newsletter,
+            "heading": "Edit Newsletter",
+        },
+    )
+
+
+@login_required
+@permission_required("news_station.delete_newsletter", raise_exception=True)
+@require_POST
+def delete_newsletter(request, pk):
+    """
+    Delete a newsletter (POST only).
+    """
+
+    newsletter = get_editable_newsletter(request.user, pk)
+
+    newsletter.delete()
+    messages.success(request, "Newsletter deleted.")
+    return redirect("newsletter_list")
