@@ -23,8 +23,8 @@
     {{ article.content|linebreaks }}
 </article>
  
-{% if user == article.author or user.is_editor %}
-    {% if user.is_editor and not article.approved %}
+{% if can_manage %}
+    {% if is_publisher_editor and not article.approved %}
         <form method="post" action="{% url 'approve_article' article.pk %}">
             {% csrf_token %}
             <button type="submit">Approve</button>

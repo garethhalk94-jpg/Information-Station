@@ -23,14 +23,14 @@
                 {% if user.is_authenticated %}
 
                     {% if user.is_reader %}
-                        <a href="#">My Feed</a>
-                        {# TODO link to Publishers #}
-                        {# TODO link to Newsletters #}
+                        <a href="#">My Feed (anything the reader is subscribed to without dupes) </a>
+                        {# TODO link to Publishers (so they can sub to them 'publishers_list') #}
+                        {# TODO link to Journalists (so they can sub to them 'journalists_list') #}
                     {% endif %}
 
                     {% if user.is_editor %}
                         <a href="{% url 'review_queue' %}">Review Queue</a>
-                        {# TODO link to Newsletters #}
+                        {# TODO (Editor) link to 'create' Newsletters #}
                     {% endif %}
 
                     {% if user.is_journalist %}

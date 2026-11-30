@@ -61,7 +61,5 @@ def get_role_group(name):
     with transaction.atomic():
         group, created = Group.objects.get_or_create(name=name)
         if created or not group.permissions.exists():
-            apply_role_permissions(
-                group
-            )  # Only need this? if created... can go?
+            apply_role_permissions(group)
     return group

@@ -21,9 +21,15 @@ class ArticlePermission(BasePermission):
             return True
         if request.method == "POST":
             return user.is_journalist
-        return user.is_journalist or user.is_editor  # PUT, PATCH, DELETE
+        return user.is_journalist or user.is_editor
 
     def has_object_permission(self, request, view, obj):
-        if request.user.is_editor:
+        if request.method in SAFE_METHODS:
             return True
-        return obj.author == request.user
+        user = request.user
+        if user.is_editor:
+            return (
+                obj.publisher_id is not None
+                and user.publishers_edited.filter(pk=obj.publisher_id).exists()
+            )
+        return obj.author == user

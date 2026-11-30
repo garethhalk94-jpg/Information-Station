@@ -1,3 +1,5 @@
+"""Helpers for the password reset flow (token handling and email)."""
+
 import hashlib
 import secrets
 from datetime import timedelta
@@ -7,10 +9,6 @@ from django.core.mail import EmailMessage
 from django.utils import timezone
 
 from .models import ResetToken
-
-"""
-Helpers for the password reset flow (token handling and email).
-"""
 
 # How long a reset link stays valid.
 RESET_TOKEN_MINUTES = 15

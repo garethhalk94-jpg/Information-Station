@@ -59,10 +59,10 @@ class ArticleDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         articles = Article.objects.select_related("author", "publisher")
         user = self.request.user
+        visible = Q(approved=True) | Q(author=user)
         if user.is_editor:
-            return articles
-        # Others see approved articles, plus their own drafts.
-        return articles.filter(Q(approved=True) | Q(author=user))
+            visible |= Q(publisher__in=user.publishers_edited.all())
+        return articles.filter(visible)
 
     def perform_update(self, serializer):
         user = self.request.user

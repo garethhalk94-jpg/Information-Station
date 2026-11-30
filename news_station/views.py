@@ -16,6 +16,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
+from .access import editor_articles
 from .models import Article, Publisher, Newsletter
 from .forms import ArticleForm, NewsletterForm
 
@@ -31,6 +32,13 @@ def home(request):
         "news_station/home.html",
         {"articles": page_obj, "page_obj": page_obj},
     )
+
+
+def get_manageable_article(user, pk):
+    """Editors reach their publishers' articles; journalists their own."""
+    if user.is_editor:
+        return get_object_or_404(editor_articles(user), pk=pk)
+    return get_object_or_404(Article, pk=pk, author=user)
 
 
 # ***** ARTICLE VIEWS - START *****
@@ -80,10 +88,7 @@ def edit_article(request, pk):
     Journalists can edit their own articles; editors can edit any article
     """
 
-    if request.user.is_editor:
-        article = get_object_or_404(Article, pk=pk)
-    else:
-        article = get_object_or_404(Article, pk=pk, author=request.user)
+    article = get_manageable_article(request.user, pk)
 
     if request.method == "POST":
         form = ArticleForm(request.POST, instance=article, user=request.user)
@@ -113,10 +118,7 @@ def delete_article(request, pk):
     Delete an article (POST only).
     """
 
-    if request.user.is_editor:
-        article = get_object_or_404(Article, pk=pk)
-    else:
-        article = get_object_or_404(Article, pk=pk, author=request.user)
+    article = get_manageable_article(request.user, pk)
 
     article.delete()
     messages.success(request, "Article deleted.")
@@ -134,14 +136,24 @@ def article_detail(request, pk):
         Article.objects.select_related("author", "publisher"), pk=pk
     )
     user = request.user
-    can_see_unapproved = user.is_authenticated and (
-        user == article.author or user.is_editor
+    is_publisher_editor = (
+        user.is_authenticated
+        and user.is_editor
+        and article.publisher_id is not None
+        and user.publishers_edited.filter(pk=article.publisher_id).exists()
     )
-    if not article.approved and not can_see_unapproved:
+    can_manage = user == article.author or is_publisher_editor
+    if not article.approved and not can_manage:
         raise Http404("Article not found.")
 
     return render(
-        request, "news_station/article_detail.html", {"article": article}
+        request,
+        "news_station/article_detail.html",
+        {
+            "article": article,
+            "can_manage": can_manage,
+            "is_publisher_editor": is_publisher_editor,
+        },
     )
 
 
@@ -206,7 +218,7 @@ def set_subscription(request, field, target, subscribe):
 @login_required
 @require_POST
 def subscribe_publisher(request, pk):
-    """DOC STRING"""
+    """Subscribes a Reader to a Publisher"""
     publisher = get_object_or_404(Publisher, pk=pk)
     set_subscription(request, "subscribed_publishers", publisher, True)
     messages.success(request, f"You are now subscribed to {publisher.name}.")
@@ -216,7 +228,7 @@ def subscribe_publisher(request, pk):
 @login_required
 @require_POST
 def unsubscribe_publisher(request, pk):
-    """DOC STRING"""
+    """Unsubscribes a Reader from a Publisher"""
     publisher = get_object_or_404(Publisher, pk=pk)
     set_subscription(request, "subscribed_publishers", publisher, False)
     messages.success(request, f"You have unsubscribed from {publisher.name}.")
@@ -226,7 +238,7 @@ def unsubscribe_publisher(request, pk):
 @login_required
 @require_POST
 def subscribe_journalist(request, pk):
-    """DOC STRING"""
+    """Subscribes a Reader to a Journalist"""
     journalist = get_object_or_404(get_user_model(), pk=pk, role="journalist")
     set_subscription(request, "subscribed_journalists", journalist, True)
     messages.success(request, f"You are now following {journalist.username}.")
@@ -236,7 +248,7 @@ def subscribe_journalist(request, pk):
 @login_required
 @require_POST
 def unsubscribe_journalist(request, pk):
-    """DOC STRING"""
+    """Unsubscribes a Reader from a Journalist"""
     journalist = get_object_or_404(get_user_model(), pk=pk, role="journalist")
     set_subscription(request, "subscribed_journalists", journalist, False)
     messages.success(request, f"You have unfollowed {journalist.username}.")
@@ -260,7 +272,8 @@ def editor_required(view):
 def review_queue(request):
     """List unapproved articles, oldest first."""
     articles = (
-        Article.objects.filter(approved=False)
+        editor_articles(request.user)
+        .filter(approved=False)
         .select_related("author", "publisher")
         .order_by("created_at")
     )
@@ -274,7 +287,7 @@ def review_queue(request):
 @require_POST
 def approve_article(request, pk):
     """Approve an article (POST only). Saving fires the approval signal."""
-    article = get_object_or_404(Article, pk=pk)
+    article = get_object_or_404(editor_articles(request.user), pk=pk)
     if article.approved:
         messages.info(request, "That article is already approved.")
     else:

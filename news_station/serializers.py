@@ -72,7 +72,9 @@ class ArticleSerializer(serializers.ModelSerializer):
         ):
             raise serializers.ValidationError(
                 {
-                    "publisher": "The author is not a journalist at this publisher."
+                    "publisher": (
+                        "The author is not a journalist at this publisher."
+                    )
                 }
             )
         return attrs

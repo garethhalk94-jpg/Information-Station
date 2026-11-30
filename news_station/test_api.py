@@ -19,7 +19,6 @@ def make_user(username, role):
 
 
 class ApiTestBase(APITestCase):
-    """Shared users, articles and mocks for the API tests."""
 
     def setUp(self):
 
@@ -34,6 +33,7 @@ class ApiTestBase(APITestCase):
 
         self.publisher = Publisher.objects.create(name="Daily Planet")
         self.publisher.journalists.add(self.journalist)
+        self.publisher.editors.add(self.editor)
 
         self.approved = Article.objects.create(
             title="Approved",
@@ -52,19 +52,11 @@ class ApiTestBase(APITestCase):
         self.mock_post.reset_mock()
 
     def authenticate(self, user):
-        """Send this user's token on every later request."""
         token, _ = Token.objects.get_or_create(user=user)
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
 
 
 class TokenTests(ApiTestBase):
-    """
-    valid login returns a token, wrong password gives 400
-
-    HINT:
-    self.client.post(reverse("api_token"), {"username": ..., "password": ...}).
-    Expect 200 with "token" in response.data, then 400.
-    """
 
     def test_token_returned_for_valid_login(self):
         response = self.client.post(
@@ -86,22 +78,12 @@ class TokenTests(ApiTestBase):
 
 
 class ArticleListTests(ApiTestBase):
-    """
-    anonymous gets 401, reader sees only approved articles,
-    reader sees only subscribed articles, journalist gets 403 on subscribed
-    """
 
     def test_anonymous_gets_401(self):
         response = self.client.get(reverse("api_article_list"))
         self.assertEqual(response.status_code, 401)
 
     def test_journalist_forbidden_from_subscribed(self):
-        """
-        HINT:
-        GET api_article_subscribed as journalist. Expect 403.
-        a copy of your subscription test with a different user.
-        """
-
         self.authenticate(self.journalist)
         response = self.client.get(reverse("api_article_subscribed"))
 
@@ -125,10 +107,16 @@ class ArticleListTests(ApiTestBase):
 
 
 class ReaderApiTests(ApiTestBase):
-    """
-    reader can't create, reader can't see a draft's detail (404),
-    NB! reader gets 403 on PUT and DELETE (not in yet)
-    """
+
+    def test_reader_can_retrieve_approved_article(self):
+        self.authenticate(self.reader)
+
+        response = self.client.get(
+            reverse("api_article_detail", args=[self.approved.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["id"], self.approved.pk)
 
     def test_reader_cannot_create_article(self):
         self.authenticate(self.reader)
@@ -143,7 +131,6 @@ class ReaderApiTests(ApiTestBase):
         self.assertFalse(Article.objects.filter(title="T").exists())
 
     def test_reader_cannot_edit_article(self):
-
         self.authenticate(self.reader)
 
         response = self.client.put(
@@ -157,7 +144,6 @@ class ReaderApiTests(ApiTestBase):
         self.assertEqual(self.approved.title, "Approved")
 
     def test_reader_cannot_delete_article(self):
-
         self.authenticate(self.reader)
 
         response = self.client.delete(
@@ -168,10 +154,6 @@ class ReaderApiTests(ApiTestBase):
         self.assertTrue(Article.objects.filter(pk=self.approved.pk).exists())
 
     def test_reader_list_shows_only_approved(self):
-        """
-        HINT:
-        GET as reader. Check the draft's id isn't in the results.
-        """
         self.authenticate(self.reader)
 
         response = self.client.get(reverse("api_article_list"))
@@ -182,10 +164,6 @@ class ReaderApiTests(ApiTestBase):
         self.assertNotIn(self.draft.pk, ids)
 
     def test_reader_cannot_see_draft_detail(self):
-        """
-        HINT:
-        GET api_article_detail for self.draft. Expect 404.
-        """
         self.authenticate(self.reader)
 
         response = self.client.get(
@@ -196,16 +174,17 @@ class ReaderApiTests(ApiTestBase):
 
 
 class JournalistApiTests(ApiTestBase):
-    """
-    can create, can't self-approve, can't edit or delete another
-    journalist's article, edit resets approval
-    """
+
+    def test_journalist_can_read_other_journalist_approved_article(self):
+        self.authenticate(self.other_journalist)
+
+        response = self.client.get(
+            reverse("api_article_detail", args=[self.approved.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
 
     def test_journalist_can_create_article(self):
-        """
-        HINT:
-        POST as journalist. Expect 201, approved is False, author is "jane".
-        """
         self.authenticate(self.journalist)
 
         response = self.client.post(
@@ -221,10 +200,6 @@ class JournalistApiTests(ApiTestBase):
         self.assertEqual(response.data["author"], "jane")
 
     def test_journalist_cannot_self_approve(self):
-        """
-        HINT:
-        POST with "approved": True. Expect 400.
-        """
         self.authenticate(self.journalist)
 
         response = self.client.post(
@@ -257,11 +232,6 @@ class JournalistApiTests(ApiTestBase):
         self.mock_post.assert_called_once()
 
     def test_journalist_cannot_edit_other_journalists_article(self):
-        """
-        HINT:
-        PUT or DELETE as other_journalist on self.approved.
-        Expect 403, then check the article is unchanged.
-        """
         self.authenticate(self.other_journalist)
 
         response = self.client.put(
@@ -285,11 +255,6 @@ class JournalistApiTests(ApiTestBase):
         self.assertTrue(Article.objects.filter(pk=self.approved.pk).exists())
 
     def test_journalist_edit_resets_approval(self):
-        """
-        HINT:
-        PUT as self.journalist on self.approved.
-        Use refresh_from_db() and assert approved is False.
-        """
         self.authenticate(self.journalist)
 
         response = self.client.put(
@@ -305,14 +270,45 @@ class JournalistApiTests(ApiTestBase):
 
 
 class EditorApiTests(ApiTestBase):
-    """can approve (and approved_by is set), can delete"""
+
+    def other_publisher_article(self, approved):
+        other = Publisher.objects.create(name="Gotham Daily")
+        other.journalists.add(self.other_journalist)
+
+        return Article.objects.create(
+            title="Theirs",
+            content="Body",
+            author=self.other_journalist,
+            publisher=other,
+            approved=approved,
+        )
+
+    def test_editor_cannot_approve_other_publishers_article(self):
+        article = self.other_publisher_article(approved=False)
+        self.authenticate(self.editor)
+
+        response = self.client.put(
+            reverse("api_article_detail", args=[article.pk]),
+            {"title": "Theirs", "content": "Body", "approved": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        article.refresh_from_db()
+        self.assertFalse(article.approved)
+
+    def test_editor_cannot_delete_other_publishers_approved_article(self):
+        article = self.other_publisher_article(approved=True)
+        self.authenticate(self.editor)
+
+        response = self.client.delete(
+            reverse("api_article_detail", args=[article.pk])
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Article.objects.filter(pk=article.pk).exists())
 
     def test_editor_can_approve(self):
-        """
-        PUT as editor on self.draft with approved: True.
-        Expect 200, then refresh_from_db() and
-        assert approved is True and approved_by == self.editor.
-        """
         self.authenticate(self.editor)
 
         response = self.client.put(
@@ -328,10 +324,6 @@ class EditorApiTests(ApiTestBase):
         self.mock_post.assert_called_once()
 
     def test_editor_can_delete(self):
-        """
-        HINT:
-        DELETE as editor. Expect 204 and exists() is False.
-        """
         self.authenticate(self.editor)
 
         response = self.client.delete(
@@ -343,10 +335,6 @@ class EditorApiTests(ApiTestBase):
 
 
 class ApprovalSignalTests(ApiTestBase):
-    """
-    email and API log on approval, approving twice sends one email,
-    an API failure doesn't undo the approval
-    """
 
     def approve_draft(self):
         self.authenticate(self.editor)
@@ -373,10 +361,6 @@ class ApprovalSignalTests(ApiTestBase):
         self.assertEqual(sent["id"], self.draft.pk)
 
     def test_approving_twice_sends_one_email(self):
-        """
-        HINT:
-        Approve twice, then assert self.mock_post.call_count == 1
-        """
         self.reader.subscribed_journalists.add(self.journalist)
 
         with patch("news_station.signals.EmailMessage") as mock_email:
@@ -389,11 +373,6 @@ class ApprovalSignalTests(ApiTestBase):
         self.assertEqual(self.mock_post.call_count, 1)
 
     def test_api_failure_does_not_undo_approval(self):
-        """
-        HINT:
-        Set self.mock_post.side_effect = requests.RequestException
-        (import requests), approve, expect 200 and approved True.
-        """
         self.mock_post.side_effect = requests.RequestException
 
         with self.assertLogs("news_station.signals", level="ERROR"):
@@ -407,10 +386,8 @@ class ApprovalSignalTests(ApiTestBase):
 
 @override_settings(APPROVED_API_KEY="secret")
 class ApprovedLogEndpointTests(ApiTestBase):
-    """Right key gives 201, wrong or missing key gives 403."""
 
     def post_to_log(self, **headers):
-        """POST a sample approved article to the log endpoint."""
         return self.client.post(
             reverse("api_approved"),
             {"id": 1, "title": "T", "content": "C"},
@@ -419,12 +396,6 @@ class ApprovedLogEndpointTests(ApiTestBase):
         )
 
     def test_right_key_returns_201(self):
-        """
-        HINT:
-        POST to reverse("api_approved") with a JSON body and
-        HTTP_X_API_KEY="secret". No authenticate() call is needed,
-        because this endpoint does not use user tokens.
-        """
         response = self.post_to_log(HTTP_X_API_KEY="secret")
 
         self.assertEqual(response.status_code, 201)

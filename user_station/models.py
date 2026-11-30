@@ -64,11 +64,10 @@ class CustomUser(AbstractUser):
     def save(self, *args, **kwargs):
         """Save the user, then sync their group and role-specific fields."""
         with transaction.atomic():
-            super().save(*args, **kwargs)  # pk must exist before touching M2M
+            super().save(*args, **kwargs)
             self._sync_group()
             self._clear_irrelevant_fields()
 
-    # Just double check this. There is a refresh  of the group's permissions
     def _sync_group(self):
         """Put the user in exactly one group, based on their role."""
         group = get_role_group(self.ROLE_GROUP_NAMES[self.role])

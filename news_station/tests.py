@@ -364,3 +364,298 @@ class NewsletterTests(NoNetworkTestCase):
         response = self.client.get(reverse("my_newsletters"))
 
         self.assertEqual(response.status_code, 403)
+
+
+class ReviewTests(NoNetworkTestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.reader = make_user("reader", "reader")
+        self.journalist = make_user("jane", "journalist")
+        self.editor = make_user("edith", "editor")
+
+        publisher = Publisher.objects.create(name="Daily Planet")
+        publisher.journalists.add(self.journalist)
+        publisher.editors.add(self.editor)
+        self.pending = Article.objects.create(
+            title="Pending",
+            content="Body",
+            author=self.journalist,
+            publisher=publisher,
+        )
+        self.published = Article.objects.create(
+            title="Published",
+            content="Body",
+            author=self.journalist,
+            publisher=publisher,
+            approved=True,
+        )
+        # No publisher, so it is published immediately.
+        Article.objects.create(
+            title="Solo", content="Body", author=self.journalist
+        )
+
+        self.queue_url = reverse("review_queue")
+        self.approve_url = reverse("approve_article", args=[self.pending.pk])
+        self.mock_post.reset_mock()  # setUp fired the signal
+
+    # ---- review queue
+
+    def test_anonymous_is_redirected_from_queue(self):
+        response = self.client.get(self.queue_url)
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_reader_cannot_open_queue(self):
+        self.client.force_login(self.reader)
+
+        self.assertEqual(self.client.get(self.queue_url).status_code, 403)
+
+    def test_journalist_cannot_open_queue(self):
+        self.client.force_login(self.journalist)
+
+        self.assertEqual(self.client.get(self.queue_url).status_code, 403)
+
+    def test_editor_sees_only_pending_articles(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.get(self.queue_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["articles"]), [self.pending])
+
+    # ---- approve
+
+    def test_approve_requires_post(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.get(self.approve_url)
+
+        self.assertEqual(response.status_code, 405)
+        self.pending.refresh_from_db()
+        self.assertFalse(self.pending.approved)
+
+    def test_editor_can_approve(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.post(self.approve_url)
+
+        self.assertRedirects(response, self.queue_url)
+        self.pending.refresh_from_db()
+        self.assertTrue(self.pending.approved)
+        self.assertEqual(self.pending.approved_by, self.editor)
+        self.mock_post.assert_called_once()
+
+    def test_approving_already_approved_does_nothing(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.post(
+            reverse("approve_article", args=[self.published.pk])
+        )
+
+        self.assertRedirects(response, self.queue_url)
+        self.published.refresh_from_db()
+        self.assertIsNone(self.published.approved_by)
+        self.mock_post.assert_not_called()
+
+    def test_reader_cannot_approve(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.post(self.approve_url)
+
+        self.assertEqual(response.status_code, 403)
+        self.pending.refresh_from_db()
+        self.assertFalse(self.pending.approved)
+        self.mock_post.assert_not_called()
+
+    def test_journalist_cannot_approve(self):
+        self.client.force_login(self.journalist)
+
+        response = self.client.post(self.approve_url)
+
+        self.assertEqual(response.status_code, 403)
+        self.pending.refresh_from_db()
+        self.assertFalse(self.pending.approved)
+
+    def test_anonymous_cannot_approve(self):
+        response = self.client.post(self.approve_url)
+
+        self.assertEqual(response.status_code, 302)
+        self.pending.refresh_from_db()
+        self.assertFalse(self.pending.approved)
+
+    def test_editor_cannot_approve_other_publishers_article(self):
+        other = Publisher.objects.create(name="Gotham Daily")
+        other.journalists.add(self.journalist)
+        theirs = Article.objects.create(
+            title="Theirs",
+            content="Body",
+            author=self.journalist,
+            publisher=other,
+        )
+        self.client.force_login(self.editor)
+
+        response = self.client.post(
+            reverse("approve_article", args=[theirs.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        theirs.refresh_from_db()
+        self.assertFalse(theirs.approved)
+        self.assertNotIn(
+            theirs, self.client.get(self.queue_url).context["articles"]
+        )
+
+
+class SubscriptionTests(NoNetworkTestCase):
+    def setUp(self):
+        super().setUp()
+        self.reader = make_user("reader", "reader")
+        self.bystander = make_user("bystander", "reader")
+        self.journalist = make_user("jane", "journalist")
+        self.editor = make_user("edith", "editor")
+
+        self.publisher = Publisher.objects.create(name="Daily Planet")
+        self.publisher.journalists.add(self.journalist)
+        self.publisher.editors.add(self.editor)
+
+        pub_pk = self.publisher.pk
+        jour_pk = self.journalist.pk
+        self.sub_publisher = reverse("subscribe_publisher", args=[pub_pk])
+        self.unsub_publisher = reverse("unsubscribe_publisher", args=[pub_pk])
+        self.sub_journalist = reverse("subscribe_journalist", args=[jour_pk])
+        self.unsub_journalist = reverse(
+            "unsubscribe_journalist", args=[jour_pk]
+        )
+
+    def test_reader_can_subscribe_to_publisher(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.post(self.sub_publisher)
+
+        self.assertRedirects(
+            response, reverse("publisher_detail", args=[self.publisher.pk])
+        )
+        self.assertIn(self.publisher, self.reader.subscribed_publishers.all())
+
+    def test_reader_can_subscribe_to_journalist(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.post(self.sub_journalist)
+
+        self.assertRedirects(
+            response, reverse("journalist_detail", args=[self.journalist.pk])
+        )
+        self.assertIn(
+            self.journalist, self.reader.subscribed_journalists.all()
+        )
+
+    def test_reader_can_unsubscribe_from_publisher(self):
+        self.reader.subscribed_publishers.add(self.publisher)
+        self.client.force_login(self.reader)
+
+        self.client.post(self.unsub_publisher)
+
+        self.assertEqual(self.reader.subscribed_publishers.count(), 0)
+
+    def test_reader_can_unsubscribe_from_journalist(self):
+        self.reader.subscribed_journalists.add(self.journalist)
+        self.client.force_login(self.reader)
+
+        self.client.post(self.unsub_journalist)
+
+        self.assertEqual(self.reader.subscribed_journalists.count(), 0)
+
+    def test_journalist_cannot_subscribe(self):
+        self.client.force_login(self.journalist)
+
+        response = self.client.post(self.sub_publisher)
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.journalist.subscribed_publishers.count(), 0)
+
+    def test_editor_cannot_subscribe(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.post(self.sub_journalist)
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.editor.subscribed_journalists.count(), 0)
+
+    def test_subscribe_requires_post(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.get(self.sub_publisher)
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(self.reader.subscribed_publishers.count(), 0)
+
+    def test_anonymous_is_redirected_from_subscribe(self):
+        response = self.client.post(self.sub_publisher)
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_cannot_follow_a_non_journalist(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.post(
+            reverse("subscribe_journalist", args=[self.editor.pk])
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.reader.subscribed_journalists.count(), 0)
+
+    def test_publisher_page_shows_subscription_state(self):
+        self.client.force_login(self.reader)
+        url = reverse("publisher_detail", args=[self.publisher.pk])
+
+        self.assertFalse(self.client.get(url).context["is_subscribed"])
+        self.client.post(self.sub_publisher)
+        self.assertTrue(self.client.get(url).context["is_subscribed"])
+
+    def approve_new_article(self):
+        """Create a pending publisher article, approve it, return the mock."""
+        article = Article.objects.create(
+            title="News",
+            content="Body",
+            author=self.journalist,
+            publisher=self.publisher,
+        )
+        self.client.force_login(self.editor)
+        with patch("news_station.signals.EmailMessage") as mock_email:
+            self.client.post(reverse("approve_article", args=[article.pk]))
+        return mock_email
+
+    def test_publisher_subscriber_is_emailed_on_approval(self):
+        self.reader.subscribed_publishers.add(self.publisher)
+
+        mock_email = self.approve_new_article()
+
+        mock_email.assert_called_once()
+        self.assertEqual(
+            mock_email.call_args.kwargs["bcc"], [self.reader.email]
+        )
+
+    def test_journalist_subscriber_is_emailed_on_approval(self):
+        self.reader.subscribed_journalists.add(self.journalist)
+
+        mock_email = self.approve_new_article()
+
+        self.assertEqual(
+            mock_email.call_args.kwargs["bcc"], [self.reader.email]
+        )
+
+    def test_subscriber_to_both_is_emailed_once(self):
+        self.reader.subscribed_publishers.add(self.publisher)
+        self.reader.subscribed_journalists.add(self.journalist)
+
+        mock_email = self.approve_new_article()
+
+        self.assertEqual(
+            mock_email.call_args.kwargs["bcc"], [self.reader.email]
+        )
+
+    def test_no_subscribers_means_no_email(self):
+        mock_email = self.approve_new_article()
+
+        mock_email.assert_not_called()
