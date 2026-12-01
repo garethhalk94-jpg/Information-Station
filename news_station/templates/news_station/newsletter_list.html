@@ -5,7 +5,7 @@
 {% block content %}
 <h1>Newsletters</h1>
 
-{% if perms.news_station.add_newsletter or user.is_editor %}
+{% if perms.news_station.add_newsletter %}
     <p><a href="{% url 'create_newsletter' %}">Create a newsletter</a></p>
 {% endif %}
 
@@ -16,8 +16,12 @@
         </h2>
 
         <p>
-            By <a href="{% url 'journalist_detail' newsletter.author.pk %}">{{ newsletter.author.name }}</a>
-            Created by {{ newsletter.created_by.username }}
+            By {{ newsletter.author.username }}
+            {% if newsletter.publisher %}
+                for <a href="{% url 'publisher_detail' newsletter.publisher.pk %}">{{ newsletter.publisher.name }}</a>
+            {% else %}
+                (Independent)
+            {% endif %}
             &middot; {{ newsletter.created_at|date:"j F Y" }}
         </p>
 

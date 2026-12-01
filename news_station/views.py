@@ -299,29 +299,18 @@ def approve_article(request, pk):
 
 
 def get_editable_newsletter(user, pk):
-    """
-    Return a newsletter the user may change, or raise a 404.
-
-    Editors can change any newsletter; journalists only their own.
-    """
+    """Return a newsletter the user may change, or raise a 404."""
     newsletter = get_object_or_404(Newsletter, pk=pk)
 
-    if newsletter.author == user:
-        return newsletter
+    if not can_manage_newsletter(user, newsletter):
+        raise Http404
 
-    if (
-        user.is_editor
-        and newsletter.publisher_id is not None
-        and newsletter.publisher_id == user.editor_publisher_id
-    ):
-        return newsletter
-
-    raise Http404
+    return newsletter
 
 
 def newsletter_list(request):
     """List all newsletters, newest first."""
-    newsletters = Newsletter.objects.select_related("author")
+    newsletters = Newsletter.objects.select_related("author", "publisher")
     return render(
         request,
         "news_station/newsletter_list.html",
@@ -332,7 +321,7 @@ def newsletter_list(request):
 def newsletter_detail(request, pk):
     """Show a newsletter and its approved articles."""
     newsletter = get_object_or_404(
-        Newsletter.objects.select_related("author"), pk=pk
+        Newsletter.objects.select_related("author", "publisher"), pk=pk
     )
     articles = newsletter.articles.filter(approved=True).select_related(
         "author", "publisher"
@@ -340,7 +329,11 @@ def newsletter_detail(request, pk):
     return render(
         request,
         "news_station/newsletter_detail.html",
-        {"newsletter": newsletter, "articles": articles},
+        {
+            "newsletter": newsletter,
+            "articles": articles,
+            "can_manage": can_manage_newsletter(request.user, newsletter),
+        },
     )
 
 
@@ -418,6 +411,19 @@ def edit_newsletter(request, pk):
             "newsletter": newsletter,
             "heading": "Edit Newsletter",
         },
+    )
+
+
+def can_manage_newsletter(user, newsletter):
+    """True if the user may edit or delete this newsletter."""
+    if not user.is_authenticated:
+        return False
+    if newsletter.author_id == user.pk:
+        return True
+    return (
+        user.is_editor
+        and newsletter.publisher_id is not None
+        and newsletter.publisher_id == user.editor_publisher_id
     )
 
 

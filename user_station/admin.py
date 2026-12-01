@@ -20,8 +20,10 @@ def make_editors(modeladmin, request, queryset):
 class CustomUserAdmin(UserAdmin):
     """Show the role and subscriptions on the user pages."""
 
-    list_display = ("username", "email", "role", "is_staff")
-    list_filter = ("role", "is_staff")
+    list_display = (
+        "username", "email", "role", "editor_publisher", "is_staff"
+    )
+    list_filter = ("role", "editor_publisher", "is_staff")
     actions = [make_editors]
     filter_horizontal = UserAdmin.filter_horizontal + (
         "subscribed_publishers",
@@ -35,10 +37,11 @@ class CustomUserAdmin(UserAdmin):
                     "role",
                     "subscribed_publishers",
                     "subscribed_journalists",
+                    "editor_publisher",
                 )
             },
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
-        (None, {"fields": ("email", "role")}),
+        (None, {"fields": ("email", "role", "editor_publisher")}),
     )

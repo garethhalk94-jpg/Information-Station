@@ -5,8 +5,7 @@
 {% block content %}
 <h1>{{ newsletter.title }}</h1>
 <p>
-    By {{ newsletter.author.name }}
-    Created by {{ newsletter.created_by.username }}
+    By {{ newsletter.author.username }}
     &middot; {{ newsletter.created_at|date:"j F Y" }}
 </p>
 <p>{{ newsletter.description }}</p>
@@ -23,7 +22,7 @@
     {% endfor %}
 </ul>
 
-{% if user == newsletter.author or user.is_editor %}
+{% if can_manage %}
     {% if perms.news_station.change_newsletter %}
         <p><a href="{% url 'edit_newsletter' newsletter.pk %}">Edit newsletter</a></p>
     {% endif %}
