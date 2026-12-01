@@ -14,11 +14,13 @@ class CustomUser(AbstractUser):
         READER = "reader", "Reader"
         EDITOR = "editor", "Editor"
         JOURNALIST = "journalist", "Journalist"
+        PUBLISHER = "publisher", "Publisher"
 
     ROLE_GROUP_NAMES = {
         Role.READER: "Readers",
         Role.EDITOR: "Editors",
         Role.JOURNALIST: "Journalists",
+        Role.PUBLISHER: "Publishers",
     }
 
     role = models.CharField(
@@ -61,6 +63,10 @@ class CustomUser(AbstractUser):
     @property
     def is_journalist(self):
         return self.role == self.Role.JOURNALIST
+
+    @property
+    def is_publisher(self):
+        return self.role == self.Role.PUBLISHER
 
     def save(self, *args, **kwargs):
         """Save the user, then sync their group and role-specific fields."""

@@ -21,23 +21,31 @@ Information Station - Planning
 |             |                                       | write for a Publisher or          |
 |             |                                       | independently                     |
 -------------------------------------------------------------------------------------------
-| Editor      | 'Editors' Group, added by an Admin    | Review, approve, edit and delete  |
-|             | and linked to ONE Publisher           | Articles of their own Publisher.  |
-|             |                                       | Create and manage Newsletters     |
+| Editor      | Registered with 'Editors' Group,      | Review, approve, edit and delete  |
+|             | linked to ONE Publisher by that       | Articles of their own Publisher.  |
+|             | Publisher                             | Create and manage Newsletters     |
 -------------------------------------------------------------------------------------------
-| Admin       | Django superuser                      | Manage all data through the       |
-|             |                                       | Django admin panel, including     |
-|             |                                       | creating Editors and Publishers   |
+| Publisher   | Registered with 'Publishers' Group    | Registers a Publisher, adds and   |
+|             | and owns one Publisher                | removes its Editors and           |
+|             |                                       | Journalists                       |
+-------------------------------------------------------------------------------------------
+| Admin       | Django superuser                      | Maintenance of data through the   |
+|             |                                       | Django admin panel only           |
 ===========================================================================================
 
 
 1.2. Functional Requirements:
 
-- A User can register as a Reader or a Journalist, as well as log in and log out.
-- Editors cannot register themselves. An Admin creates them and links each Editor
-    to a single Publisher.
-- Each User has a role, and the role decides their Group (Readers, Journalists or
-    Editors). The Group is kept in sync whenever the User is saved.
+- A User can register as a Reader, Journalist, Editor or Publisher, as well as log
+    in and log out.
+- Registering as a Publisher also creates the Publisher (a unique name is required)
+    and the new account owns it.
+- A Publisher adds existing Editor and Journalist accounts to its Publisher by
+    username, and can remove them again. An Editor belongs to ONE Publisher only.
+    A Journalist can write for several Publishers.
+- An Editor has no access to any Articles until a Publisher adds them.
+- Each User has a role, and the role decides their Group (Readers, Journalists,
+    Editors or Publishers). The Group is kept in sync whenever the User is saved.
 - A Journalist can create, view, edit and delete their own Articles.
 - An Article belongs to a Publisher or is independent (no Publisher).
 - Articles from a Publisher must be approved by an Editor of that Publisher before
@@ -79,14 +87,20 @@ Journalist:
 - Views, edits and deletes their own Articles (My Articles)
 - Creates Newsletters from approved Articles, and edits or deletes them
 
+Publisher:
+- Registers as a Publisher, entering the publisher's name
+- Logs in and opens Manage Publisher
+- Adds Editors and Journalists by username, or removes them
+
 Editor:
-- Is created by an Admin and linked to a Publisher
+- Registers as an Editor
+- Is added to a Publisher by that Publisher
 - Logs in and opens the Review Queue
 - Approves Articles of their Publisher, or edits/deletes them
 - Creates and manages Newsletters
 
 Admin:
-- Creates Editors, Publishers and links Journalists to Publishers
+- Maintenance only (correcting or removing data)
 
 Forgotten Password User:
 - Request reset email from login screen

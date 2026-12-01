@@ -1,8 +1,9 @@
 # Information Station
 
 A Django news platform where journalists publish articles, editors approve
-them, and readers subscribe to specific journalists and/or publications 
-and approved articles are emailed to them.
+them, and readers subscribe to specific journalists and/or publications
+and approved articles are emailed to them. Publishers register on the site
+and manage their own editors and journalists.
 
 
 # Planning
@@ -12,11 +13,12 @@ All planning can be found in the Planning folder in the root directory.
 
 # Features
 
-- Register as either a Reader or a Journalist
-- Log in as a Reader, Journalist or Editor
+- Register as a Reader, Journalist, Editor or Publisher
+- Log in as any of these roles
 - Reader: browse, subscribe to publishers and journalists, subscribed articles via the API
 - Journalist: write, edit and delete own articles and newsletters
 - Editor: review queue, approve, edit and delete any article or newsletter under their publication
+- Publisher: registers the publication, then adds and removes its own editors and journalists
 - Email to subscribers on approval, plus a log to /api/approved/
 - REST API with token authentication
 
@@ -48,8 +50,8 @@ Every step has commands you can copy and paste. Run them in a terminal
 Open your CommandPrompt/PowerShell in the directory you wish to install
 and enter in the following:
 ```
-git clone https://github.com/garethhalk94-jpg/information_station.git
-cd information_station
+git clone https://github.com/garethhalk94-jpg/Information-Station.git
+cd Information-Station
 ```
 
 `git clone` downloads the project into a new folder.
@@ -176,13 +178,15 @@ Keep the single quotes around the secret key, and no spaces around `=`.
 python manage.py migrate
 ```
 
-No other set-up is needed. The **Readers**, **Journalists** and **Editors**
-groups are created automatically the first time someone registers.
+No other set-up is needed. The **Readers**, **Journalists**, **Editors** and
+**Publishers** groups are created automatically the first time someone
+registers.
 
-## 7. Create an administrator
-Editors can only be added in the administration panel, `127.0.0.1:8000/admin/`.
-You will need an administrator to register the Editors and assign them to 
-their Publication.
+## 7. Create an administrator (optional)
+Publishers, editors and journalists are all created through the website
+(see "First-time set-up" below). The administration panel,
+`127.0.0.1:8000/admin/`, is only for maintenance, such as correcting or
+removing data. To use it you need an administrator:
 
 ```
 python manage.py createsuperuser
@@ -196,22 +200,26 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/ in your browser. Stop the server with `Ctrl+C` in the terminal.
 
-## First-time set-up in the admin
+## First-time set-up
 
-1. Log in at `/admin/` with your administrator account.
-2. Create a **Publisher**.
-3. Register the journalists and editors on the site first (journalists
-   through the Register page; editors as ordinary accounts), then:
-   - Open the Publisher and add its **journalists**. A journalist can only
-     publish under a publisher they have been added to.
-   - Open **Users**, select the editor accounts and run the
-     "Make selected users editors" action.
-   - Open each editor's user page and choose their **Editor publisher**,
-     then save. An editor belongs to one publisher only and sees only that
-     publisher's articles. Without this, their Review Queue is empty.
+Everything below is done on the website. No administrator is needed.
 
-`createsuperuser` makes an account with a Reader role, so a separate
-Editor account is needed to try the review queue.
+1. Open the **Register** page and create a **Publisher** account. Enter the
+   publisher's name. This creates the publication and a manager account for it.
+2. Register the people who will work for it, each with their own account:
+   journalists as **Journalist** and editors as **Editor**.
+3. Log in as the Publisher and open **Manage Publisher**. Add each editor and
+   journalist by username. They can be removed from the same page.
+   - A journalist can only publish under a publisher they have been added to.
+     Journalists can write for more than one publisher, and can also publish
+     independently.
+   - An editor belongs to one publisher only and sees only that publisher's
+     articles. Until a publisher adds them, an editor's Review Queue is empty.
+4. Log in as a journalist, write an article for the publisher, then log in as
+   the editor and approve it from the **Review Queue**.
+
+Readers register as **Reader** and can then subscribe to publishers and
+journalists.
 
 ## Environment variables
 Copy `.env.example` to `.env` and fill in these values:
@@ -232,10 +240,15 @@ Copy `.env.example` to `.env` and fill in these values:
 | Reader | Articles, Newsletters | – | – | – |
 | Journalist | Articles, Newsletters | Articles, Newsletters | Own | Own |
 | Editor | Articles, Newsletters | Newsletters | Articles of their publisher, Newsletters | Articles of their publisher, Newsletters |
+| Publisher | Articles, Newsletters | – | – | – |
 
-Each role has a group (Readers, Journalists, Editors). A user's group is set
-from their role every time they are saved. Editors are created by an
-administrator (see "First-time set-up in the admin").
+A Publisher account also manages its own staff: it can add and remove its
+editors and journalists on the **Manage Publisher** page.
+
+Each role has a group (Readers, Journalists, Editors, Publishers). A user's
+group is set from their role every time they are saved. Anyone can register as
+any of the four roles, and a publisher then assigns its editors and
+journalists (see "First-time set-up").
 
 ## Approval workflow
 1. A journalist submits an article. If it has a publisher it starts as
@@ -278,7 +291,11 @@ for testing
 
 ## Design decisions
 - Independent articles (no publisher) are published immediately
-- Editors are created by an administrator, not through registration
+- Publishers are created by registering a Publisher account, not in the admin
+- Editors register themselves but have no access until a publisher adds them
+- A publisher adds existing editor and journalist accounts by username
+- An editor belongs to one publisher; a journalist can write for several
+- The admin panel is for maintenance only
 - Many-to-many fields are cleared for the wrong role, not set to None
 - A journalist's edit sends a publisher article back for approval
 - Other people's articles return 404, not 403
@@ -287,3 +304,5 @@ for testing
 ## Known limitations
 - Re-approving an edited article emails subscribers again
 - Clearing the publisher on a pending article makes it independent
+- Removing a journalist or editor from a publisher keeps their existing articles
+- A publisher can add any journalist account by username without asking them first

@@ -75,4 +75,11 @@ urlpatterns = [
         name="delete_newsletter",
     ),
     path("feed/", views.my_feed, name="my_feed"),
+    path("publisher/manage/", views.manage_publisher, name="manage_publisher"),
+    path("publisher/staff/add/", views.add_staff, name="add_staff"),
+    path(
+        "publisher/staff/<int:pk>/remove/",
+        views.remove_staff,
+        name="remove_staff",
+    ),
 ]

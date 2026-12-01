@@ -11,6 +11,14 @@ class Publisher(models.Model):
     name = models.CharField(max_length=150, unique=True)
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="owned_publisher",
+        limit_choices_to={"role": "publisher"},
+    )
     journalists = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from django.contrib.auth import get_user_model
 
 from news_station.forms import NewsletterForm
 from news_station.models import Article, Newsletter, Publisher
@@ -748,3 +749,61 @@ class SubscriptionTests(NoNetworkTestCase):
     def test_feed_is_for_readers_only(self):
         self.client.force_login(self.journalist)
         self.assertEqual(self.client.get(reverse("my_feed")).status_code, 403)
+
+
+class StaffManagementTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("pub", password="x", role="publisher")
+        self.publisher = Publisher.objects.create(name="Daily", owner=self.owner)
+        self.editor = User.objects.create_user("ed", password="x", role="editor")
+        self.journalist = User.objects.create_user("jo", password="x", role="journalist")
+        self.reader = User.objects.create_user("rd", password="x", role="reader")
+        self.client.login(username="pub", password="x")
+
+    def add(self, username, role):
+        return self.client.post(
+            reverse("add_staff"), {"username": username, "role": role}
+        )
+
+    def test_add_editor(self):
+        self.add("ed", "editor")
+        self.editor.refresh_from_db()
+        self.assertEqual(self.editor.editor_publisher, self.publisher)
+
+    def test_add_journalist(self):
+        self.add("jo", "journalist")
+        self.assertIn(self.journalist, self.publisher.journalists.all())
+
+    def test_cannot_add_wrong_role_or_unknown_user(self):
+        self.add("rd", "editor")
+        self.add("nobody", "journalist")
+        self.assertEqual(self.publisher.editors.count(), 0)
+        self.assertEqual(self.publisher.journalists.count(), 0)
+
+    def test_editor_at_another_publisher_is_refused(self):
+        other = Publisher.objects.create(name="Other")
+        self.editor.editor_publisher = other
+        self.editor.save()
+        self.add("ed", "editor")
+        self.editor.refresh_from_db()
+        self.assertEqual(self.editor.editor_publisher, other)
+
+    def test_remove_staff(self):
+        self.add("ed", "editor")
+        self.add("jo", "journalist")
+        self.client.post(reverse("remove_staff", args=[self.editor.pk]))
+        self.client.post(reverse("remove_staff", args=[self.journalist.pk]))
+        self.assertEqual(self.publisher.editors.count(), 0)
+        self.assertEqual(self.publisher.journalists.count(), 0)
+
+    def test_only_publishers_can_manage(self):
+        for name in ("ed", "jo", "rd"):
+            self.client.login(username=name, password="x")
+            self.assertEqual(
+                self.client.get(reverse("manage_publisher")).status_code, 403
+            )
+        self.client.logout()
+        self.assertEqual(
+            self.client.get(reverse("manage_publisher")).status_code, 302
+        )

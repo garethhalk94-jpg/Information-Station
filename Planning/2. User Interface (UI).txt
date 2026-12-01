@@ -21,10 +21,14 @@
 |  EDITOR        |                                            |
 |   Review Queue |                                            |
 |   My Newsletters                                            |
+|                |                                            |
+|  PUBLISHER     |                                            |
+|   Manage       |                                            |
+|   Publisher    |                                            |
 +----------------+--------------------------------------------+
 
 - A fixed sidebar for navigation. The sidebar looks different for Readers,
-    Journalists and Editors, based on their role/permissions.
+    Journalists, Editors and Publishers, based on their role/permissions.
 - Visitors (not logged in) will see 'Log in' and 'Register'.
 - Messages like 'No articles yet' or 'Article approved' show at the top of
     the main content area.
@@ -38,8 +42,9 @@
 =================================================================================
 | Home ('/')            | Everyone              | List of approved Articles     |
 ---------------------------------------------------------------------------------
-| Register, Log In      | Visitors              | Create an account,            |
-|                       | (not logged in)       | Sign in                       |
+| Register, Log In      | Visitors              | Create an account (Reader,    |
+|                       | (not logged in)       | Journalist, Editor or         |
+|                       |                       | Publisher), sign in           |
 ---------------------------------------------------------------------------------
 | Forgot Password,      | Visitors              | Recover an account            |
 | Reset Password        | (not logged in)       |                               |
@@ -64,8 +69,7 @@
 ---------------------------------------------------------------------------------
 | Review Queue,         | Editors               | See unapproved Articles of    |
 | Approve Article       |                       | their Publisher and approve   |
+---------------------------------------------------------------------------------
+| Manage Publisher      | Publishers            | Add or remove the Publisher's |
+|                       |                       | Editors and Journalists       |
 =================================================================================
-
-2.3. Wireframes
-(Add the wireframe images here when drawn: Home, Article detail, Create Article,
-Review Queue, Newsletter form. Each wireframe uses the sidebar layout above.)

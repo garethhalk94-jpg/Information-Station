@@ -344,7 +344,7 @@ def create_newsletter(request):
 
     if request.user.is_editor and request.user.editor_publisher_id is None:
         raise PermissionDenied(
-            "Ask an administrator to assign you to a publisher."
+            "Ask a publisher to add you as an editor."
         )
 
     if request.method == "POST":
@@ -464,3 +464,87 @@ def my_feed(request):
         "news_station/my_feed.html",
         {"articles": page_obj, "page_obj": page_obj},
     )
+
+
+def publisher_required(view):
+    """Allow only users with the Publisher role (403 for everyone else)."""
+
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_publisher:
+            raise PermissionDenied("Publishers only.")
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
+@login_required
+@publisher_required
+def manage_publisher(request):
+    """Show the publisher's staff and a form to add more."""
+    publisher = get_object_or_404(Publisher, owner=request.user)
+    return render(
+        request,
+        "news_station/manage_publisher.html",
+        {
+            "publisher": publisher,
+            "editors": publisher.editors.all(),
+            "journalists": publisher.journalists.all(),
+        },
+    )
+
+
+@login_required
+@publisher_required
+@require_POST
+def add_staff(request):
+    """Add an existing editor or journalist account to this publisher."""
+    publisher = get_object_or_404(Publisher, owner=request.user)
+    username = request.POST.get("username", "").strip()
+    role = request.POST.get("role")
+
+    if role not in ("editor", "journalist"):
+        messages.error(request, "Choose Editor or Journalist.")
+        return redirect("manage_publisher")
+
+    person = (
+        get_user_model()
+        .objects.filter(username__iexact=username, role=role)
+        .first()
+    )
+    if person is None:
+        messages.error(request, f'No {role} account called "{username}".')
+    elif role == "editor":
+        if person.editor_publisher_id not in (None, publisher.pk):
+            messages.error(
+                request, f"{person.username} already works for a publisher."
+            )
+        else:
+            person.editor_publisher = publisher
+            person.save()
+            messages.success(request, f"{person.username} added as editor.")
+    else:
+        publisher.journalists.add(person)
+        messages.success(request, f"{person.username} added as journalist.")
+    return redirect("manage_publisher")
+
+
+@login_required
+@publisher_required
+@require_POST
+def remove_staff(request, pk):
+    """Remove an editor or journalist from this publisher."""
+    publisher = get_object_or_404(Publisher, owner=request.user)
+
+    editor = publisher.editors.filter(pk=pk).first()
+    journalist = publisher.journalists.filter(pk=pk).first()
+    if editor:
+        editor.editor_publisher = None
+        editor.save()
+        messages.success(request, f"{editor.username} removed.")
+    elif journalist:
+        publisher.journalists.remove(journalist)
+        messages.success(request, f"{journalist.username} removed.")
+    else:
+        raise Http404("That person does not work for this publisher.")
+    return redirect("manage_publisher")

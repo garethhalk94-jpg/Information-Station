@@ -50,7 +50,19 @@
                 {% if form_data.account_type == "journalist" %}selected{% endif %}>
             Journalist
         </option>
+        <option value="editor"
+                {% if form_data.account_type == "editor" %}selected{% endif %}>
+            Editor (a publisher must add you before you can review articles)    
+        </option>
+        <option value="publisher"
+                {% if form_data.account_type == "publisher" %}selected{% endif %}>
+            Publisher
+        </option>
     </select>
+
+    <label for="id_publisher_name">Publisher name (only if registering as a Publisher)</label>
+    <input type="text" id="id_publisher_name" name="publisher_name"
+            value="{{ form_data.publisher_name }}"
  
     <button type="submit">Register</button>
 </form>

@@ -22,7 +22,25 @@
 | password, passwords do not match          | the input kept                                    |
 |-----------------------------------------------------------------------------------------------|
 | Chosen account type is missing or         | Registration is refused with a message, no user   |
-| invalid (e.g. someone picks 'Editor')     | is created                                        |
+| invalid                                   | is created                                        |
+|-----------------------------------------------------------------------------------------------|
+| Publisher name is missing or already used | Registration is refused with a message, no user   |
+|                                           | or Publisher is created                           |
+|-----------------------------------------------------------------------------------------------|
+| Publisher adds a username that does not   | Message shown, nothing changes                    |
+| exist or has the wrong role               |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Publisher adds an Editor who already      | Refused with a message, the Editor stays where    |
+| works for another Publisher               | they are                                          |
+|-----------------------------------------------------------------------------------------------|
+| Publisher removes someone who does not    | 404 Not Found                                     |
+| work for their Publisher                  |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Non-Publisher opens Manage Publisher or   | 403 Forbidden (redirect to login if logged out)   |
+| adds/removes staff                        |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Editor not yet added to a Publisher       | Review Queue is empty, creating a Newsletter      |
+|                                           | gives 403 with a message                          |
 |-----------------------------------------------------------------------------------------------|
 | A role Group does not exist               | Registration is refused with a message to avoid   |
 |                                           | any half-users being created                      |

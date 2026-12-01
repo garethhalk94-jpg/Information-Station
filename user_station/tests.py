@@ -32,13 +32,16 @@ class RoleAndGroupTests(TestCase):
             "reader": "Readers",
             "editor": "Editors",
             "journalist": "Journalists",
+            "publisher": "Publishers",
         }
         for role, group_name in expected.items():
             user = make_user(f"user_{role}", role)
             self.assertEqual(self.group_names(user), [group_name])
 
     def test_group_permission_counts(self):
-        counts = {"Readers": 2, "Journalists": 8, "Editors": 7}
+        counts = {
+            "Readers": 2, "Journalists": 8, "Editors": 7, "Publishers": 2
+        }
         self.assertEqual(set(counts), set(ROLE_PERMISSIONS))
         for name, expected in counts.items():
             group = get_role_group(name)
@@ -147,13 +150,29 @@ class RegistrationTests(TestCase):
             ["Journalists"],
         )
 
-    def test_editor_cannot_self_register(self):
-        response = self.client.post(self.url, self.data(account_type="editor"))
+    def test_editor_can_register_with_no_publisher(self):
+        self.client.post(self.url, self.data(account_type="editor"))
+        user = CustomUser.objects.get(username="newuser")
+        self.assertTrue(user.is_editor)
+        self.assertIsNone(user.editor_publisher)
 
-        self.assertContains(
-            response, "Editors can only be added by an administrator"
+    def test_publisher_registration_creates_publisher(self):
+        self.client.post(
+            self.url,
+            self.data(account_type="publisher", publisher_name="Daily News"),
         )
-        self.assert_not_created()
+        publisher = Publisher.objects.get(name="Daily News")
+        self.assertTrue(publisher.owner.is_publisher)
+
+    def test_publisher_needs_a_unique_name(self):
+        Publisher.objects.create(name="Daily News")
+        for name in ("", "daily news"):
+            response = self.client.post(
+                self.url,
+                self.data(account_type="publisher", publisher_name=name),
+            )
+            self.assertEqual(response.status_code, 200)
+        self.assertFalse(CustomUser.objects.filter(role="publisher").exists())
 
     def test_invalid_role_is_rejected(self):
         response = self.client.post(self.url, self.data(account_type="admin"))

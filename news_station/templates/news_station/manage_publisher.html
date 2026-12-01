@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Manage {{ publisher.name }} | Information Station{% endblock %}
+
+{% block content %}
+<h1>Manage {{ publisher.name }}</h1>
+
+<h2>Add staff</h2>
+<form method="post" action="{% url 'add_staff' %}">
+    {% csrf_token %}
+    <label for="id_username">Username</label>
+    <input type="text" id="id_username" name="username" required>
+
+    <label for="id_role">Role</label>
+    <select id="id_role" name="role" required>
+        <option value="editor">Editor</option>
+        <option value="journalist">Journalist</option>
+    </select>
+
+    <button type="submit">Add</button>
+</form>
+<p>They must have registered as an Editor or Journalist first.</p>
+
+<h2>Editors</h2>
+<ul>
+    {% for person in editors %}
+        <li>
+            {{ person.username }}
+            <form method="post" action="{% url 'remove_staff' person.pk %}">
+                {% csrf_token %}
+                <button type="submit">Remove</button>
+            </form>
+        </li>
+    {% empty %}
+        <li>No editors yet.</li>
+    {% endfor %}
+</ul>
+
+<h2>Journalists</h2>
+<ul>
+    {% for person in journalists %}
+        <li>
+            {{ person.username }}
+            <form method="post" action="{% url 'remove_staff' person.pk %}">
+                {% csrf_token %}
+                <button type="submit">Remove</button>
+            </form>
+        </li>
+    {% empty %}
+        <li>No journalists yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

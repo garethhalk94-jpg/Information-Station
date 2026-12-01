@@ -11,6 +11,7 @@
     - The database lookup also includes the owner or Publisher.
     A Journalist who tries to edit another Journalist's Article gets a 404.
     An Editor can only act on Articles of their own Publisher.
+    A Publisher can only manage the staff of the Publisher they own.
     Newsletters can only be edited or deleted by their author, or by an
     Editor of the Newsletter's Publisher.
 
@@ -27,6 +28,9 @@
 ---------------------------------------------------------------------
 | Editors       | view, change, delete for Article; add, view,      |
 |               | change, delete for Newsletter (7)                 |
+---------------------------------------------------------------------
+| Publishers    | view for Article and Newsletter (2). They also    |
+|               | manage their own staff (checked by role)          |
 =====================================================================
 
 Permissions are given to groups, not to individual users, so changing
@@ -42,7 +46,11 @@ lose their Publisher link).
 
 - Passwords are hashed by Django, and registration and reset enforce
     Django's password validators.
-- Editors cannot be self-registered. Only an Admin can create them.
+- Editors can register, but can do nothing until a Publisher adds them,
+    because every Editor action is scoped to their own Publisher.
+- Only a Publisher account can open Manage Publisher, and it can only
+    change the staff of the Publisher it owns.
+- The Django admin panel is for maintenance only.
 - Password reset tokens are random, stored hashed, expire after 15 minutes
     and can only be used once.
 - The reset form gives the same answer whether or not an email is

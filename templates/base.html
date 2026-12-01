@@ -39,6 +39,10 @@
                         <a href="{% url 'my_newsletters' %}">My Newsletters</a>
                     {% endif %}
 
+                    {% if user.is_publisher %}
+                        <a href="{% url 'manage_publisher' %}">Manage Publisher</a>
+                    {% endif %}
+
                     <span>{{ user.username }}</span>
 
                     <form method="post" action="{% url 'logout' %}">

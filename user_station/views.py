@@ -15,6 +15,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from news_station.models import Publisher
 from .models import CustomUser
 from .password_reset import (
     build_reset_email,
@@ -27,17 +28,16 @@ logger = logging.getLogger(__name__)
 # How long a login session lasts
 SESSION_TIMEOUT = 60 * 60
 
-# Role a visitor may pick when registering.
-# To stop people registering themselves as Editors,
-# use:
-# [CustomUser.Role.READER, CustomUser.Role.JOURNALIST]
 REGISTRATION_ROLES = [
     CustomUser.Role.READER,
     CustomUser.Role.JOURNALIST,
+    CustomUser.Role.EDITOR,
+    CustomUser.Role.PUBLISHER,
 ]
 
 
-def validate_registration(username, email, password, password_confirm, role):
+def validate_registration(
+        username, email, password, password_confirm, role, publisher_name=""):
     """
     Check the registration details and return a list of error messages.
 
@@ -70,16 +70,20 @@ def validate_registration(username, email, password, password_confirm, role):
         errors.append("Passwords do not match.")
 
     # Role validation
-    # Editors can only be added by admin
-    if role == CustomUser.Role.EDITOR:
-        errors.append("Editors can only be added by an administrator")
-    elif role not in REGISTRATION_ROLES:
-        errors.append("Please choose an account type.")
+    if role not in REGISTRATION_ROLES:
+        errors.append("Please choose an account type")
+
+    if role == CustomUser.Role.PUBLISHER:
+        if not publisher_name:
+            errors.append("Please enter the publisher's name.")
+        elif Publisher.objects.filter(name__iexact=publisher_name).exists():
+            errors.append("A publisher with that name already exists.")
 
     return errors
 
 
-def render_registration_errors(request, errors, username, email, role):
+def render_registration_errors(
+        request, errors, username, email, role, publisher_name=""):
     """
     Show the registration form again with errors and the entered data
     """
@@ -93,6 +97,7 @@ def render_registration_errors(request, errors, username, email, role):
                 "username": username,
                 "email": email,
                 "account_type": role,
+                "publisher_name": publisher_name,
             },
         },
     )
@@ -114,14 +119,15 @@ def register(request):
     password = request.POST.get("password", "")
     password_confirm = request.POST.get("password_confirm", "")
     role = request.POST.get("account_type")
+    publisher_name = request.POST.get("publisher_name", "").strip()
 
     errors = validate_registration(
-        username, email, password, password_confirm, role
+        username, email, password, password_confirm, role, publisher_name
     )
 
     if errors:
         return render_registration_errors(
-            request, errors, username, email, role
+            request, errors, username, email, role, publisher_name
         )
 
     try:
@@ -132,10 +138,13 @@ def register(request):
                 email=email,
                 role=role,
             )
+            if role == CustomUser.Role.PUBLISHER:
+                Publisher.objects.create(name=publisher_name, owner=user)
     except IntegrityError:
-        # Someone else took the username between the check and the save.
         return render_registration_errors(
-            request, ["Username is already in use."], username, email, role
+            request,
+            ["Username is already in use."],
+            username, email, role, publisher_name,
         )
 
     login(request, user)
