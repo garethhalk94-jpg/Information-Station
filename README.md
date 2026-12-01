@@ -48,8 +48,8 @@ Every step has commands you can copy and paste. Run them in a terminal
 Open your CommandPrompt/PowerShell in the directory you wish to install
 and enter in the following:
 ```
-git clone https://github.com/garethhalk94-jpg/information_station.git
-cd information_station
+git clone https://github.com/garethhalk94-jpg/Information-Station.git
+cd Information-Station
 ```
 
 `git clone` downloads the project into a new folder.
