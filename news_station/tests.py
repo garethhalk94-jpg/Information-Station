@@ -711,3 +711,40 @@ class SubscriptionTests(NoNetworkTestCase):
         mock_email = self.approve_new_article()
 
         mock_email.assert_not_called()
+
+    def test_feed_shows_only_subscribed_articles(self):
+        mine = Article.objects.create(
+            title="Mine",
+            content="B",
+            author=self.journalist,
+            publisher=self.publisher,
+            approved=True,
+        )
+        other = make_user("john", "journalist")
+        Article.objects.create(title="Other", content="B", author=other)
+        self.reader.subscribed_journalists.add(self.journalist)
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse("my_feed"))
+
+        self.assertEqual(list(response.context["articles"]), [mine])
+
+    def test_feed_has_no_duplicates(self):
+        article = Article.objects.create(
+            title="Both",
+            content="B",
+            author=self.journalist,
+            publisher=self.publisher,
+            approved=True,
+        )
+        self.reader.subscribed_journalists.add(self.journalist)
+        self.reader.subscribed_publishers.add(self.publisher)
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse("my_feed"))
+
+        self.assertEqual(list(response.context["articles"]), [article])
+
+    def test_feed_is_for_readers_only(self):
+        self.client.force_login(self.journalist)
+        self.assertEqual(self.client.get(reverse("my_feed")).status_code, 403)

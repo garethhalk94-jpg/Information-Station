@@ -1,0 +1,71 @@
+2. User Interface
+
+2.1. Overall Layout Idea
++----------------+--------------------------------------------+
+|  Information   |  [ messages: errors / notices ]            |
+|  Station       |                                            |
+|                |  Page content                              |
+|  Logged in as  |                                            |
+|  <username>    |                                            |
+|  [Log out]     |                                            |
+|                |                                            |
+|  MAIN MENU     |                                            |
+|   Home         |                                            |
+|   Newsletters  |                                            |
+|                |                                            |
+|  JOURNALIST    |                                            |
+|   My Articles  |                                            |
+|   New Article  |                                            |
+|   My Newsletters                                            |
+|                |                                            |
+|  EDITOR        |                                            |
+|   Review Queue |                                            |
+|   My Newsletters                                            |
++----------------+--------------------------------------------+
+
+- A fixed sidebar for navigation. The sidebar looks different for Readers,
+    Journalists and Editors, based on their role/permissions.
+- Visitors (not logged in) will see 'Log in' and 'Register'.
+- Messages like 'No articles yet' or 'Article approved' show at the top of
+    the main content area.
+- On smaller screens (mobile) the sidebar moves to the top and the article
+    list drops to a single column.
+
+2.2 Pages:
+
+=================================================================================
+| Pages                 | Who can see it        | Purpose                       |
+=================================================================================
+| Home ('/')            | Everyone              | List of approved Articles     |
+---------------------------------------------------------------------------------
+| Register, Log In      | Visitors              | Create an account,            |
+|                       | (not logged in)       | Sign in                       |
+---------------------------------------------------------------------------------
+| Forgot Password,      | Visitors              | Recover an account            |
+| Reset Password        | (not logged in)       |                               |
+---------------------------------------------------------------------------------
+| Article detail        | Logged-in users       | Read an approved Article      |
+|                       | (authors and editors  | (authors/editors can also see |
+|                       | also see unapproved)  | unapproved ones they manage)  |
+---------------------------------------------------------------------------------
+| Publisher detail,     | Logged-in users       | See a Publisher's or          |
+| Journalist detail     |                       | Journalist's approved         |
+|                       |                       | Articles, subscribe or        |
+|                       |                       | unsubscribe (Readers)         |
+---------------------------------------------------------------------------------
+| Newsletter list,      | Logged-in users       | Browse Newsletters and read   |
+| Newsletter detail     |                       | their approved Articles       |
+---------------------------------------------------------------------------------
+| My Articles, New      | Journalists           | Manage own Articles           |
+| Article, Edit Article |                       |                               |
+---------------------------------------------------------------------------------
+| My Newsletters, New   | Journalists, Editors  | Manage own Newsletters        |
+| Newsletter, Edit      |                       |                               |
+---------------------------------------------------------------------------------
+| Review Queue,         | Editors               | See unapproved Articles of    |
+| Approve Article       |                       | their Publisher and approve   |
+=================================================================================
+
+2.3. Wireframes
+(Add the wireframe images here when drawn: Home, Article detail, Create Article,
+Review Queue, Newsletter form. Each wireframe uses the sidebar layout above.)

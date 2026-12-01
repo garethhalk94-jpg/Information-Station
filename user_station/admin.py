@@ -21,7 +21,11 @@ class CustomUserAdmin(UserAdmin):
     """Show the role and subscriptions on the user pages."""
 
     list_display = (
-        "username", "email", "role", "editor_publisher", "is_staff"
+        "username",
+        "email",
+        "role",
+        "editor_publisher",
+        "is_staff",
     )
     list_filter = ("role", "editor_publisher", "is_staff")
     actions = [make_editors]

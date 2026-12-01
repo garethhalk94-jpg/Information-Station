@@ -1,0 +1,61 @@
+3. Access Control and Data Security
+
+3.1. Layers on every protected View:
+
+- Authentication: '@login_required'
+    - Logged out visitor is redirected to the login page.
+- Permissions: '@permission_required(...)'
+    - User's group must have the correct permission to
+    access a view (403 if not).
+- Ownership / scope:
+    - The database lookup also includes the owner or Publisher.
+    A Journalist who tries to edit another Journalist's Article gets a 404.
+    An Editor can only act on Articles of their own Publisher.
+    Newsletters can only be edited or deleted by their author, or by an
+    Editor of the Newsletter's Publisher.
+
+
+3.2. Groups and Permissions
+
+=====================================================================
+| Group         | Permissions                                       |
+=====================================================================
+| Readers       | view for Article and Newsletter (2)               |
+---------------------------------------------------------------------
+| Journalists   | add, view, change, delete for Article and         |
+|               | Newsletter (8)                                    |
+---------------------------------------------------------------------
+| Editors       | view, change, delete for Article; add, view,      |
+|               | change, delete for Newsletter (7)                 |
+=====================================================================
+
+Permissions are given to groups, not to individual users, so changing
+a role's abilities means editing one group. The groups are defined in
+one place ('roles.py') and recreated after every migration, so any
+database ends up with the correct permissions.
+A User's group is set from their role every time they are saved, and
+role-specific data is cleaned (non-Readers lose subscriptions, non-Editors
+lose their Publisher link).
+
+
+3.3. Securing Data
+
+- Passwords are hashed by Django, and registration and reset enforce
+    Django's password validators.
+- Editors cannot be self-registered. Only an Admin can create them.
+- Password reset tokens are random, stored hashed, expire after 15 minutes
+    and can only be used once.
+- The reset form gives the same answer whether or not an email is
+    registered so it cannot be used to discover which emails
+    have accounts.
+- Login also gives a generic error for the same reason as above.
+- CSRF protection on every form.
+- State changing actions are POST-only (approve, delete, subscribe).
+- The API uses Token authentication. Tokens are issued at '/api/token/'.
+- The internal '/api/approved/' endpoint accepts no user token. It requires
+    the 'X-API-Key' header to match 'APPROVED_API_KEY' (compared in
+    constant time).
+- Server-side validation repeats every check the browser makes.
+- Secret Key, Database Password, API key and email settings are in the
+    '.env' file which is excluded from version control. '.env.example'
+    documents what is needed.

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Publishers | Information Station{% endblock %}
+
+{% block content %}
+<h1>Publishers</h1>
+
+<ul>
+    {% for publisher in publishers %}
+        <li>
+            <a href="{% url 'publisher_detail' publisher.pk %}">{{ publisher.name }}</a>
+            {% if publisher.description %}
+                <br>{{ publisher.description|truncatewords:25 }}
+            {% endif %}
+        </li>
+    {% empty %}
+        <li>There are no publishers yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

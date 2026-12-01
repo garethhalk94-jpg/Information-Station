@@ -2,7 +2,12 @@
 
 A Django news platform where journalists publish articles, editors approve
 them, and readers subscribe to specific journalists and/or publications 
-and approved articles are mailed emailed to them.
+and approved articles are emailed to them.
+
+
+# Planning
+
+All planning can be found in the Planning folder in the root directory.
 
 
 # Features
@@ -108,11 +113,11 @@ Then run the install command again.
 You need MariaDB installed and running.
 
 ### 1. Open a MariaDB prompt:
-    - **Windows:** Start menu, then **MariaDB CommandPrompt**. 
-        It asks you for the root password you chose when you installed MariaDB.
-        Alternatively you can use `mysql -u root -p` in your CommandPrompt/PowerShell.
-    - **macOS:** `mysql -u root -p`
-    - **Linux:** `sudo mysql`
+- **Windows:** Start menu, then **MariaDB CommandPrompt**. 
+    It asks you for the root password you chose when you installed MariaDB.
+    Alternatively you can use `mysql -u root -p` in your CommandPrompt/PowerShell.
+- **macOS:** `mysql -u root -p`
+- **Linux:** `sudo mysql`
 
 ### 2. Enter the following, making sure to change `your-password-here` with a password of your choice.
 **IMPORTANT:** Use the **same** password for `DB_PASSWORD` in the `.env` file in Step 5.
@@ -156,7 +161,7 @@ Open `.env` in a text editor and fill it in:
 ```
 SECRET_KEY='paste-the-generated-key-here'
 DB_NAME=information_station
-DB_USER=root
+DB_USER=information_station_user
 DB_PASSWORD=the-password-you-chose-in-step-4
 DB_HOST=127.0.0.1
 DB_PORT=3306
@@ -193,33 +198,75 @@ Open http://127.0.0.1:8000/ in your browser. Stop the server with `Ctrl+C` in th
 
 ## First-time set-up in the admin
 
-### 1. Log in at /admin/ with your administrator account.
-### 2. Create a Publisher, then add journalists and editors to it.
-   (Register the users first; editors are promoted with the
-   "Make selected users editors" action.)
-### 3. Journalists can now publish under that publisher, and its editors
-   can review and approve those articles.
+1. Log in at `/admin/` with your administrator account.
+2. Create a **Publisher**.
+3. Register the journalists and editors on the site first (journalists
+   through the Register page; editors as ordinary accounts), then:
+   - Open the Publisher and add its **journalists**. A journalist can only
+     publish under a publisher they have been added to.
+   - Open **Users**, select the editor accounts and run the
+     "Make selected users editors" action.
+   - Open each editor's user page and choose their **Editor publisher**,
+     then save. An editor belongs to one publisher only and sees only that
+     publisher's articles. Without this, their Review Queue is empty.
 
-`createsuperuser` makes an account with a Reader role, so a seperate
+`createsuperuser` makes an account with a Reader role, so a separate
 Editor account is needed to try the review queue.
 
 ## Environment variables
-Table or list of every variable in .env.example and what it is for
-(DB_*, SECRET_KEY, APPROVED_API_KEY).
+Copy `.env.example` to `.env` and fill in these values:
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Django's secret key (generated in step 5) |
+| `DB_NAME` | MariaDB database name (`information_station`) |
+| `DB_USER` | MariaDB user created in step 4 |
+| `DB_PASSWORD` | Password for that user |
+| `DB_HOST` | Database host (`127.0.0.1`) |
+| `DB_PORT` | Database port (`3306`) |
+| `APPROVED_API_KEY` | Shared key sent in the `X-API-Key` header when an approved article is logged to `/api/approved/` |
 
 ## Roles and permissions
-Table: Reader, Journalist, Editor against view, add, change, delete.
-How to create an editor: select the user in the admin, choose the
-"Make selected users editors" action.
+| Role | View | Add | Change | Delete |
+|---|---|---|---|---|
+| Reader | Articles, Newsletters | – | – | – |
+| Journalist | Articles, Newsletters | Articles, Newsletters | Own | Own |
+| Editor | Articles, Newsletters | Newsletters | Articles of their publisher, Newsletters | Articles of their publisher, Newsletters |
+
+Each role has a group (Readers, Journalists, Editors). A user's group is set
+from their role every time they are saved. Editors are created by an
+administrator (see "First-time set-up in the admin").
 
 ## Approval workflow
-Short paragraph: pending, editor approves, signal emails subscribers
-(console backend in development) and POSTs to /api/approved/.
+1. A journalist submits an article. If it has a publisher it starts as
+   pending. Independent articles are approved automatically.
+2. An editor of that publisher opens the **Review Queue** and approves it.
+3. Saving the approval triggers a signal that emails the article to
+   subscribers of the journalist or publisher (printed in the terminal in
+   development) and POSTs it to `/api/approved/`, which logs it.
+4. If a journalist later edits a publisher article, it returns to pending.
+
 
 ## REST API
-- How to get a token (POST /api/token/)
-- Endpoint table: method, path, who may use it
-- One example request with the Authorization: Token header
+Get a token, then send it with every request:
+
+```
+curl -X POST http://127.0.0.1:8000/api/token/ -d "username=reader1&password=yourpassword"
+curl http://127.0.0.1:8000/api/articles/ -H "Authorization: Token <your-token>"
+```
+
+| Method | Path | Who may use it |
+|---|---|---|
+| POST | `/api/token/` | Anyone with an account |
+| GET | `/api/articles/` | Any logged-in user (approved articles) |
+| POST | `/api/articles/` | Journalists |
+| GET | `/api/articles/subscribed/` | Readers (their subscriptions only) |
+| GET | `/api/articles/<id>/` | Any logged-in user |
+| PUT, PATCH | `/api/articles/<id>/` | The author, or an editor of the article's publisher |
+| DELETE | `/api/articles/<id>/` | The author, or an editor of the article's publisher |
+| GET | `/api/newsletters/` | Any logged-in user |
+| GET | `/api/publishers/` | Any logged-in user |
+| POST | `/api/approved/` | The site itself (requires `X-API-Key`) |
 
 ## Running the tests
 ```

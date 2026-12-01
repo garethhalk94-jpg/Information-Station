@@ -16,7 +16,7 @@ from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render, redirect
 
-from .access import editor_articles
+from .access import editor_articles, subscribed_articles
 from .models import Article, Publisher, Newsletter
 from .forms import ArticleForm, NewsletterForm
 
@@ -370,7 +370,7 @@ def create_newsletter(request):
 @login_required
 @permission_required("news_station.add_newsletter", raise_exception=True)
 def my_newsletters(request):
-    """Dispaly newsletters created by the logged-in user."""
+    """Display newsletters created by the logged-in user."""
 
     newsletters = request.user.newsletters.all()
 
@@ -440,3 +440,27 @@ def delete_newsletter(request, pk):
     newsletter.delete()
     messages.success(request, "Newsletter deleted.")
     return redirect("newsletter_list")
+
+
+def publisher_list(request):
+    """List all publishers."""
+    return render(
+        request,
+        "news_station/publisher_list.html",
+        {"publishers": Publisher.objects.all()},
+    )
+
+
+@login_required
+def my_feed(request):
+    """Show approved articles from the reader's subscriptions."""
+    if not request.user.is_reader:
+        raise PermissionDenied("Only readers have a feed.")
+
+    articles = subscribed_articles(request.user)
+    page_obj = Paginator(articles, 10).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "news_station/my_feed.html",
+        {"articles": page_obj, "page_obj": page_obj},
+    )

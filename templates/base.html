@@ -19,18 +19,18 @@
             <div>
                 <a href="{% url 'home' %}">Home</a>
                 <a href="{% url 'newsletter_list' %}">Newsletters</a>
+                <a href="{% url 'publisher_list' %}">Publishers</a>
 
                 {% if user.is_authenticated %}
 
                     {% if user.is_reader %}
-                        <a href="#">My Feed (anything the reader is subscribed to without dupes) </a>
-                        <a href="{% url 'api_publisher_list' %}">Publishers</a>
-                        {# TODO link to Journalists (so they can sub to them 'journalists_list') #}
+                        <a href="{% url 'my_feed' %}">My Feed</a>
                     {% endif %}
 
                     {% if user.is_editor %}
                         <a href="{% url 'review_queue' %}">Review Queue</a>
-                        {# TODO (Editor) link to 'create' Newsletters #}
+                        <a href="{% url 'create_newsletter' %}">New Newsletter</a>
+                        <a href="{% url 'my_newsletters' %}">My Newsletters</a>
                     {% endif %}
 
                     {% if user.is_journalist %}

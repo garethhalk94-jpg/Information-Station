@@ -17,6 +17,7 @@ urlpatterns = [
         name="delete_article",
     ),
     path("my_articles/", views.my_articles, name="my_articles"),
+    path("publishers/", views.publisher_list, name="publisher_list"),
     path(
         "publishers/<int:pk>/",
         views.publisher_detail,
@@ -73,4 +74,5 @@ urlpatterns = [
         views.delete_newsletter,
         name="delete_newsletter",
     ),
+    path("feed/", views.my_feed, name="my_feed"),
 ]

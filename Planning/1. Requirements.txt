@@ -1,0 +1,96 @@
+Information Station - Planning
+
+1. Requirements
+
+1.1. Users
+
+===========================================================================================
+| Users       | Description                           | Permissions                       |
+===========================================================================================
+| Visitor     | Not logged in                         | View the home page, register,     |
+|             |                                       | log in, request a password reset  |
+-------------------------------------------------------------------------------------------
+| Reader      | Registered with 'Readers' Group       | View approved Articles and        |
+|             |                                       | Newsletters, subscribe to         |
+|             |                                       | Publishers and Journalists,       |
+|             |                                       | receive emails for new approved   |
+|             |                                       | Articles from subscriptions       |
+-------------------------------------------------------------------------------------------
+| Journalist  | Registered with 'Journalists' Group   | Create, edit and delete their own |
+|             |                                       | Articles and Newsletters. Can     |
+|             |                                       | write for a Publisher or          |
+|             |                                       | independently                     |
+-------------------------------------------------------------------------------------------
+| Editor      | 'Editors' Group, added by an Admin    | Review, approve, edit and delete  |
+|             | and linked to ONE Publisher           | Articles of their own Publisher.  |
+|             |                                       | Create and manage Newsletters     |
+-------------------------------------------------------------------------------------------
+| Admin       | Django superuser                      | Manage all data through the       |
+|             |                                       | Django admin panel, including     |
+|             |                                       | creating Editors and Publishers   |
+===========================================================================================
+
+
+1.2. Functional Requirements:
+
+- A User can register as a Reader or a Journalist, as well as log in and log out.
+- Editors cannot register themselves. An Admin creates them and links each Editor
+    to a single Publisher.
+- Each User has a role, and the role decides their Group (Readers, Journalists or
+    Editors). The Group is kept in sync whenever the User is saved.
+- A Journalist can create, view, edit and delete their own Articles.
+- An Article belongs to a Publisher or is independent (no Publisher).
+- Articles from a Publisher must be approved by an Editor of that Publisher before
+    Readers can see them. Independent Articles are approved automatically.
+- When a Journalist edits a Publisher Article it goes back to 'not approved'.
+- An Editor can only see, approve, edit and delete Articles of their own Publisher.
+- When an Article is approved:
+    - Readers subscribed to its Publisher or its Journalist are emailed (BCC, one
+        email per Reader even if subscribed both ways).
+    - A POST is sent to the internal API endpoint '/api/approved/' (protected by
+        an API key) which logs the approved Article.
+- A Reader can subscribe to and unsubscribe from Publishers and Journalists.
+- A Journalist or Editor can create Newsletters, which are collections of
+    approved Articles. Newsletters can be edited and deleted by their author
+    (or an Editor of the Newsletter's Publisher).
+- A Reader can view Newsletters and their approved Articles.
+- A password reset link can be requested by any User and expires.
+- The REST API lets Readers retrieve approved Articles (all, or from their
+    subscriptions) and lets Journalists create, update and delete Articles.
+- Data is stored in a MariaDB database.
+- Views and Models are protected by authentication and permissions.
+
+
+1.3. How each user interacts with the system:
+
+Reader:
+- Registers as a Reader
+- Logs in with their registration credentials
+- Browses approved Articles on the home page
+- Opens an Article, Publisher or Journalist page
+- Subscribes to Publishers and Journalists
+- Receives emails when subscribed Publishers/Journalists have an Article approved
+- Views Newsletters
+
+Journalist:
+- Registers as a Journalist
+- Logs in with their registration credentials
+- Creates an Article (independent, or for a Publisher they write for)
+- Views, edits and deletes their own Articles (My Articles)
+- Creates Newsletters from approved Articles, and edits or deletes them
+
+Editor:
+- Is created by an Admin and linked to a Publisher
+- Logs in and opens the Review Queue
+- Approves Articles of their Publisher, or edits/deletes them
+- Creates and manages Newsletters
+
+Admin:
+- Creates Editors, Publishers and links Journalists to Publishers
+
+Forgotten Password User:
+- Request reset email from login screen
+- Receive email with reset password link
+- Open link
+- Enter new password
+- Log back in with new password credentials

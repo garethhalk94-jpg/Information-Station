@@ -1,0 +1,54 @@
+4. Planning for Failure
+
+=================================================================================================
+| Problem                                   | System Response                                   |
+=================================================================================================
+| Logged-out user opens a protected page    | Redirect to Login Page                            |
+|-----------------------------------------------------------------------------------------------|
+| Reader opens a Journalist page (e.g.      | 403 Forbidden                                     |
+| New Article)                              |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Journalist opens the Review Queue         | 403 Forbidden                                     |
+|-----------------------------------------------------------------------------------------------|
+| Journalist edits/deletes another          | 404 Not Found                                     |
+| Journalist's Article                      |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Editor tries to approve an Article of     | 404 Not Found, nothing changes                    |
+| another Publisher                         |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Reader opens an unapproved Article        | 404 Not Found                                     |
+|-----------------------------------------------------------------------------------------------|
+| Username or email already used, weak      | Form is shown again with every error listed and   |
+| password, passwords do not match          | the input kept                                    |
+|-----------------------------------------------------------------------------------------------|
+| Chosen account type is missing or         | Registration is refused with a message, no user   |
+| invalid (e.g. someone picks 'Editor')     | is created                                        |
+|-----------------------------------------------------------------------------------------------|
+| A role Group does not exist               | Registration is refused with a message to avoid   |
+|                                           | any half-users being created                      |
+|-----------------------------------------------------------------------------------------------|
+| Journalist picks a Publisher they do not  | Rejected by model validation with a message       |
+| write for                                 |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Article has no title or content           | Rejected with message                             |
+|-----------------------------------------------------------------------------------------------|
+| Approval is saved twice                   | Emails and the API POST only fire when approval   |
+|                                           | changes from False to True, never twice           |
+|-----------------------------------------------------------------------------------------------|
+| An email to subscribers cannot be sent    | The Article is still approved, the failure is     |
+|                                           | logged and the editor is not blocked              |
+|-----------------------------------------------------------------------------------------------|
+| The '/api/approved/' POST fails (network  | The error is logged, the approval still stands    |
+| down, timeout, bad response)              |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| '/api/approved/' called without or with   | 403 Forbidden, nothing is logged                  |
+| a wrong API key                           |                                                   |
+|-----------------------------------------------------------------------------------------------|
+| Journalist edits an approved Publisher    | Article goes back to 'not approved' and returns   |
+| Article                                   | to the Review Queue                               |
+|-----------------------------------------------------------------------------------------------|
+| An Article in a Newsletter is deleted     | It simply disappears from the Newsletter          |
+|-----------------------------------------------------------------------------------------------|
+| Password reset link is expired, used      | Rejected with a message, the user can request     |
+| or invalid                                | a new one                                         |
+=================================================================================================
