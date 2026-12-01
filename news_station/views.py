@@ -129,8 +129,8 @@ def article_detail(request, pk):
     """
     Show one article.
 
-    Unapproved articles are only visible to their author and to editors;
-    everyone else gets a 404, as if the article did not exist.
+    Unapproved articles are only visible to their author and to the
+    editors of the article's publisher; everyone else gets a 404.
     """
     article = get_object_or_404(
         Article.objects.select_related("author", "publisher"), pk=pk
@@ -140,7 +140,7 @@ def article_detail(request, pk):
         user.is_authenticated
         and user.is_editor
         and article.publisher_id is not None
-        and user.publishers_edited.filter(pk=article.publisher_id).exists()
+        and article.publisher_id == user.editor_publisher_id
     )
     can_manage = user == article.author or is_publisher_editor
     if not article.approved and not can_manage:
@@ -304,9 +304,19 @@ def get_editable_newsletter(user, pk):
 
     Editors can change any newsletter; journalists only their own.
     """
-    if user.is_editor:
-        return get_object_or_404(Newsletter, pk=pk)
-    return get_object_or_404(Newsletter, pk=pk, author=user)
+    newsletter = get_object_or_404(Newsletter, pk=pk)
+
+    if newsletter.author == user:
+        return newsletter
+
+    if (
+        user.is_editor
+        and newsletter.publisher_id is not None
+        and newsletter.publisher_id == user.editor_publisher_id
+    ):
+        return newsletter
+
+    raise Http404
 
 
 def newsletter_list(request):
@@ -337,9 +347,19 @@ def newsletter_detail(request, pk):
 @login_required
 @permission_required("news_station.add_newsletter", raise_exception=True)
 def create_newsletter(request):
-    """Create a newsletter owned by the logged-in journalist."""
+    """Create a newsletter owned by the logged-in journalist or editor."""
+
+    if request.user.is_editor and request.user.editor_publisher_id is None:
+        raise PermissionDenied(
+            "Ask an administrator to assign you to a publisher."
+        )
+
     if request.method == "POST":
-        form = NewsletterForm(request.POST, user=request.user)
+        form = NewsletterForm(
+            request.POST,
+            user=request.user,
+        )
+
         if form.is_valid():
             newsletter = form.save()
             messages.success(request, "Newsletter created.")
@@ -357,8 +377,10 @@ def create_newsletter(request):
 @login_required
 @permission_required("news_station.add_newsletter", raise_exception=True)
 def my_newsletters(request):
-    """List the logged-in journalist's newsletters."""
+    """Dispaly newsletters created by the logged-in user."""
+
     newsletters = request.user.newsletters.all()
+
     return render(
         request,
         "news_station/my_newsletters.html",

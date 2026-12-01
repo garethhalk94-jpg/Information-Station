@@ -5,7 +5,8 @@
 {% block content %}
 <h1>{{ newsletter.title }}</h1>
 <p>
-    By {{ newsletter.author.username }}
+    By {{ newsletter.author.name }}
+    Created by {{ newsletter.created_by.username }}
     &middot; {{ newsletter.created_at|date:"j F Y" }}
 </p>
 <p>{{ newsletter.description }}</p>

@@ -38,7 +38,7 @@ class RoleAndGroupTests(TestCase):
             self.assertEqual(self.group_names(user), [group_name])
 
     def test_group_permission_counts(self):
-        counts = {"Readers": 2, "Journalists": 8, "Editors": 6}
+        counts = {"Readers": 2, "Journalists": 8, "Editors": 7}
         self.assertEqual(set(counts), set(ROLE_PERMISSIONS))
         for name, expected in counts.items():
             group = get_role_group(name)
@@ -91,6 +91,19 @@ class RoleAndGroupTests(TestCase):
         self.assertFalse(editor.is_journalist)
         self.assertTrue(journalist.is_journalist)
         self.assertFalse(journalist.is_reader)
+
+    def test_non_editor_loses_publisher_assignment(self):
+        publisher = Publisher.objects.create(name="Daily Planet")
+        user = make_user("edith", "editor")
+        user.editor_publisher = publisher
+        user.save()
+        self.assertEqual(user.editor_publisher, publisher)
+
+        user.role = CustomUser.Role.JOURNALIST
+        user.save()
+
+        user.refresh_from_db()
+        self.assertIsNone(user.editor_publisher)
 
 
 class RegistrationTests(TestCase):

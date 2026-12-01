@@ -27,4 +27,14 @@ urlpatterns = [
         api_views.ApprovedArticleLogView.as_view(),
         name="api_approved",
     ),
+    path(
+        "newsletters/",
+        api_views.NewsletterListView.as_view(),
+        name="api_newsletter_list",
+    ),
+    path(
+        "publishers/",
+        api_views.PublisherListViews.as_view(),
+        name="api_publisher_list",
+    ),
 ]

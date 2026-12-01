@@ -4,5 +4,7 @@ from .models import Article
 
 
 def editor_articles(user):
-    """Articles from the publishers this editor works for."""
-    return Article.objects.filter(publisher__in=user.publishers_edited.all())
+    """Articles from the publisher this editor works for."""
+    if user.editor_publisher_id is None:
+        return Article.objects.none()
+    return Article.objects.filter(publisher_id=user.editor_publisher_id)

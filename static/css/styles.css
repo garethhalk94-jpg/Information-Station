@@ -1,0 +1,620 @@
+/* =========================================================
+   INFORMATION STATION
+   Main stylesheet
+   ========================================================= */
+
+/* 1. Design tokens and reset */
+:root {
+    color-scheme: light;
+    --primary: #183153;
+    --primary-dark: #10243d;
+    --accent: #d94b40;
+    --accent-dark: #bd382f;
+    --background: #f3f5f8;
+    --surface: #ffffff;
+    --text: #252d38;
+    --muted: #6e7886;
+    --border: #dfe4eb;
+    --success-bg: #eaf6ef;
+    --success-text: #21633d;
+    --warning-bg: #fff5df;
+    --warning-text: #805b12;
+    --error-bg: #fff0ef;
+    --error-text: #9e302a;
+    --info-bg: #edf4fc;
+    --info-text: #285681;
+    --radius: 9px;
+    --shadow: 0 3px 14px rgb(24 49 83 / 7%);
+    --content-width: 1120px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+img {
+    max-width: 100%;
+}
+
+a {
+    color: #245b91;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--accent-dark);
+    text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+input[type="submit"] {
+    cursor: pointer;
+}
+
+/* 2. Header and navigation */
+header {
+    position: relative;
+    z-index: 2;
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+
+header nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: min(var(--content-width), 92%);
+    min-height: 72px;
+    margin: 0 auto;
+}
+
+header nav > a:first-child {
+    flex-shrink: 0;
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+header nav > div {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
+
+header nav a {
+    color: #e8eef6;
+    font-size: .94rem;
+    font-weight: 600;
+}
+
+header nav a:hover {
+    color: #fff;
+}
+
+header nav span {
+    padding-left: 12px;
+    color: #cbd6e4;
+    font-size: .9rem;
+}
+
+header nav form {
+    display: inline;
+    margin: 0;
+}
+
+header nav button {
+    padding: 7px 12px;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: 5px;
+    background: transparent;
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+}
+
+header nav button:hover {
+    background: rgb(255 255 255 / 12%);
+}
+
+/* 3. Main page layout and typography */
+main {
+    flex: 1;
+    width: min(var(--content-width), 92%);
+    margin: 36px auto 56px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    color: var(--primary);
+    line-height: 1.25;
+}
+
+h1 {
+    margin: 0 0 24px;
+    font-size: clamp(1.8rem, 4vw, 2.35rem);
+    letter-spacing: -.035em;
+}
+
+h2 {
+    margin: 0 0 14px;
+    font-size: 1.45rem;
+}
+
+h3 {
+    font-size: 1.15rem;
+}
+
+p {
+    margin: 0 0 16px;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+}
+
+/* 4. Article and newsletter cards
+   The templates currently use semantic <article> elements without
+   extra classes, so these rules style those directly. */
+main > article,
+main > article + article {
+    margin: 0 0 20px;
+    padding: 24px 26px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+main > article h1 {
+    margin-bottom: 12px;
+}
+
+main > article h2 {
+    margin-bottom: 8px;
+}
+
+main > article p:first-of-type {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+main > article p:last-child {
+    margin-bottom: 0;
+}
+
+main > article a {
+    font-weight: 600;
+}
+
+main > article h2 a {
+    color: var(--primary);
+}
+
+main > article h2 a:hover {
+    color: var(--accent-dark);
+}
+
+/* Detail page article content */
+main > article h1 + p {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* 5. Lists, review queue and pagination */
+.item-list,
+main > ul {
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.item-row,
+main > ul > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-bottom: 10px;
+    padding: 16px 19px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+}
+
+.item-row > a,
+.item-name > a,
+main > ul > li > a {
+    font-weight: 700;
+}
+
+.item-row > span,
+.item-name,
+.item-row > .item-name {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+.item-empty {
+    padding: 20px;
+    border: 1px dashed #c7d0dc;
+    border-radius: 7px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.row-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+main nav[aria-label="Pagination"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 28px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+}
+
+main nav[aria-label="Pagination"] span {
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+/* 6. Forms and form controls */
+main form:not([action]) {
+    max-width: 760px;
+    margin: 0 0 22px;
+    padding: 25px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+main form p {
+    margin-bottom: 18px;
+}
+
+main form label {
+    display: block;
+    margin: 0 0 6px;
+    color: var(--primary);
+    font-size: .93rem;
+    font-weight: 700;
+}
+
+main input:not([type="checkbox"]):not([type="radio"]),
+main select,
+main textarea {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #cbd3de;
+    border-radius: 5px;
+    outline: none;
+    background: #fff;
+    color: var(--text);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+main textarea {
+    min-height: 180px;
+    resize: vertical;
+}
+
+main input:focus,
+main select:focus,
+main textarea:focus {
+    border-color: #477eaf;
+    box-shadow: 0 0 0 3px rgb(71 126 175 / 15%);
+}
+
+main input[type="checkbox"],
+main input[type="radio"] {
+    accent-color: var(--primary);
+}
+
+main form ul {
+    margin: 8px 0 16px;
+    padding-left: 22px;
+}
+
+main form li {
+    margin-bottom: 6px;
+}
+
+.helptext,
+.help-text {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: .84rem;
+}
+
+.errorlist,
+.form-errors {
+    margin: 8px 0 16px;
+    padding: 11px 14px;
+    border-radius: 5px;
+    background: var(--error-bg);
+    color: var(--error-text);
+    font-size: .9rem;
+}
+
+.errorlist {
+    list-style: none;
+    padding-left: 14px;
+}
+
+.errorlist li {
+    margin: 0;
+}
+
+.form-page {
+    width: min(100%, 520px);
+    margin: 0 auto;
+}
+
+.form-page > h1,
+main:has(> form:not([action])) > h1 {
+    text-align: center;
+}
+
+.form-page form {
+    max-width: none;
+}
+
+main form:has(input[type="checkbox"]) ul {
+    padding: 0;
+    list-style: none;
+}
+
+main form:has(input[type="checkbox"]) li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+
+main form:has(input[type="checkbox"]) li label {
+    display: inline;
+    margin: 0;
+    font-weight: 400;
+}
+
+/* 7. Buttons and action links */
+main button,
+.button,
+main a.button,
+main input[type="submit"] {
+    display: inline-block;
+    padding: 10px 17px;
+    border: 1px solid var(--primary);
+    border-radius: 5px;
+    background: var(--primary);
+    color: #fff;
+    font-size: .93rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+main button:hover,
+.button:hover,
+main a.button:hover,
+main input[type="submit"]:hover {
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
+    color: #fff;
+    text-decoration: none;
+}
+
+.button-primary {
+    border-color: var(--primary);
+    background: var(--primary);
+}
+
+.button-danger,
+main button:has(+ a[href*="delete"]),
+main form[action*="delete"] button {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+.button-danger:hover,
+main form[action*="delete"] button:hover {
+    border-color: var(--accent-dark);
+    background: var(--accent-dark);
+}
+
+.button-small {
+    padding: 6px 11px;
+    font-size: .82rem;
+}
+
+main form[action] {
+    display: inline-block;
+    margin: 0 0 12px;
+}
+
+main > p a {
+    font-weight: 600;
+}
+
+/* 8. Django messages and status notices */
+.message,
+[role="alert"],
+[role="status"] {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: .93rem;
+}
+
+.message.success {
+    border-color: #c5e6d1;
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.message.warning,
+[role="status"] {
+    border-color: #f0dfb7;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+}
+
+.message.error,
+.message.danger,
+[role="alert"] {
+    border-color: #f0c9c6;
+    background: var(--error-bg);
+    color: var(--error-text);
+}
+
+.message.info {
+    border-color: #cbdced;
+    background: var(--info-bg);
+    color: var(--info-text);
+}
+
+/* 9. Footer */
+footer {
+    padding: 20px 4%;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    text-align: center;
+    font-size: .88rem;
+}
+
+footer p {
+    margin: 0;
+}
+
+/* 10. Responsive layout */
+@media (max-width: 760px) {
+    header nav {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        padding: 17px 0;
+    }
+
+    header nav > div {
+        justify-content: flex-start;
+        gap: 10px 16px;
+    }
+
+    header nav span {
+        padding-left: 0;
+    }
+
+    main {
+        margin-top: 26px;
+    }
+
+    main > article,
+    main form:not([action]) {
+        padding: 19px;
+    }
+
+    .item-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .row-actions {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        font-size: 15px;
+    }
+
+    header nav > a:first-child {
+        font-size: 1.15rem;
+    }
+
+    header nav > div {
+        gap: 9px 13px;
+    }
+
+    header nav a {
+        font-size: .88rem;
+    }
+
+    main {
+        width: 92%;
+        margin-top: 20px;
+    }
+
+    h1 {
+        font-size: 1.7rem;
+    }
+
+    main > article {
+        padding: 17px;
+    }
+
+    main form:not([action]) {
+        padding: 17px;
+    }
+
+    main button,
+    .button,
+    main a.button,
+    main input[type="submit"] {
+        max-width: 100%;
+    }
+}

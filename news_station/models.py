@@ -11,12 +11,6 @@ class Publisher(models.Model):
     name = models.CharField(max_length=150, unique=True)
     description = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    editors = models.ManyToManyField(
-        settings.AUTH_USER_MODEL,
-        blank=True,
-        related_name="publishers_edited",
-        limit_choices_to={"role": "editor"},
-    )
     journalists = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,
@@ -90,7 +84,7 @@ class Article(models.Model):
 
 
 class Newsletter(models.Model):
-    """A curated collection of articles created by a journalist."""
+    """A curated collection of articles created by a journalist or editor."""
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
@@ -99,7 +93,14 @@ class Newsletter(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="newsletters",
-        limit_choices_to={"role": "journalist"},
+        limit_choices_to={"role__in": ["journalist", "editor"]},
+    )
+    publisher = models.ForeignKey(
+        Publisher,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="newsletters",
     )
     articles = models.ManyToManyField(
         Article,

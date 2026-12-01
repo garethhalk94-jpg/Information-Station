@@ -81,7 +81,9 @@ class ArticleSerializer(serializers.ModelSerializer):
 
 
 class NewsletterSerializer(serializers.ModelSerializer):
-    author = serializers.ReadOnlyField(source="author.username")
+    author = serializers.ReadOnlyField(source="author.name")
+    created_by = serializers.ReadOnlyField(source="created_by.username")
+
     articles = serializers.PrimaryKeyRelatedField(
         many=True,
         queryset=Article.objects.filter(approved=True),
@@ -96,6 +98,12 @@ class NewsletterSerializer(serializers.ModelSerializer):
             "description",
             "created_at",
             "author",
+            "created_by",
             "articles",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = [
+            "id",
+            "created_at",
+            "author",
+            "created_by",
+        ]

@@ -8,7 +8,7 @@ from .models import Article, Newsletter, Publisher
 @admin.register(Publisher)
 class PublisherAdmin(admin.ModelAdmin):
     list_display = ("name", "created_at")
-    filter_horizontal = ("editors", "journalists")
+    filter_horizontal = ("journalists",)
 
 
 @admin.register(Article)

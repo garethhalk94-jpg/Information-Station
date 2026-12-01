@@ -24,7 +24,7 @@
 
                     {% if user.is_reader %}
                         <a href="#">My Feed (anything the reader is subscribed to without dupes) </a>
-                        {# TODO link to Publishers (so they can sub to them 'publishers_list') #}
+                        <a href="{% url 'api_publisher_list' %}">Publishers</a>
                         {# TODO link to Journalists (so they can sub to them 'journalists_list') #}
                     {% endif %}
 

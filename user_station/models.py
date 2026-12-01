@@ -15,7 +15,6 @@ class CustomUser(AbstractUser):
         EDITOR = "editor", "Editor"
         JOURNALIST = "journalist", "Journalist"
 
-    # Maps each role to the name of the group it belongs to.
     ROLE_GROUP_NAMES = {
         Role.READER: "Readers",
         Role.EDITOR: "Editors",
@@ -28,7 +27,13 @@ class CustomUser(AbstractUser):
         default=Role.READER,
     )
 
-    # Reader-only fields: who the reader follows.
+    editor_publisher = models.ForeignKey(
+        "news_station.Publisher",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="editors",
+    )
     subscribed_publishers = models.ManyToManyField(
         "news_station.Publisher",
         blank=True,
@@ -41,10 +46,6 @@ class CustomUser(AbstractUser):
         related_name="subscribers",
         limit_choices_to={"role": "journalist"},
     )
-
-    # Journalist content is available through reverse relations:
-    #   user.articles     (Article.author, related_name="articles")
-    #   user.newsletters  (Newsletter.author, related_name="newsletters")
 
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
@@ -63,6 +64,9 @@ class CustomUser(AbstractUser):
 
     def save(self, *args, **kwargs):
         """Save the user, then sync their group and role-specific fields."""
+        if not self.is_editor:
+            self.editor_publisher = None
+
         with transaction.atomic():
             super().save(*args, **kwargs)
             self._sync_group()

@@ -30,6 +30,6 @@ class ArticlePermission(BasePermission):
         if user.is_editor:
             return (
                 obj.publisher_id is not None
-                and user.publishers_edited.filter(pk=obj.publisher_id).exists()
+                and obj.publisher_id == user.editor_publisher_id
             )
         return obj.author == user

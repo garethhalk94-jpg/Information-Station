@@ -8,7 +8,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
-from news_station.models import Article, Publisher
+from news_station.models import Article, Newsletter, Publisher
 from user_station.models import CustomUser
 
 
@@ -416,3 +416,59 @@ class ApprovedLogEndpointTests(ApiTestBase):
         response = self.post_to_log(HTTP_X_API_KEY="")
 
         self.assertEqual(response.status_code, 403)
+
+
+class NewsletterAndPublisherApiTests(ApiTestBase):
+    """Read-only newsletter and publisher endpoints."""
+
+    def test_anonymous_gets_401(self):
+        for name in ("api_newsletter_list", "api_publisher_list"):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 401, name)
+
+    def test_reader_can_list_newsletters(self):
+        Newsletter.objects.create(title="Weekly", author=self.journalist)
+        self.authenticate(self.reader)
+
+        response = self.client.get(reverse("api_newsletter_list"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([n["title"] for n in response.data], ["Weekly"])
+
+    def test_newsletter_lists_only_approved_articles(self):
+        newsletter = Newsletter.objects.create(
+            title="Weekly", author=self.journalist
+        )
+        newsletter.articles.add(self.approved, self.draft)
+        self.authenticate(self.reader)
+
+        response = self.client.get(reverse("api_newsletter_list"))
+
+        self.assertEqual(response.data[0]["articles"], [self.approved.pk])
+
+    def test_newsletter_endpoint_is_read_only(self):
+        self.authenticate(self.journalist)
+
+        response = self.client.post(
+            reverse("api_newsletter_list"),
+            {"title": "New", "description": "D"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(Newsletter.objects.filter(title="New").exists())
+
+    def test_publisher_list_includes_editors_and_journalists(self):
+        self.authenticate(self.reader)
+
+        response = self.client.get(reverse("api_publisher_list"))
+
+        self.assertEqual(response.status_code, 200)
+        publisher = response.data[0]
+        self.assertEqual(publisher["name"], "Daily Planet")
+        self.assertEqual(
+            [u["username"] for u in publisher["journalists"]], ["jane"]
+        )
+        self.assertEqual(
+            [u["username"] for u in publisher["editors"]], ["edith"]
+        )

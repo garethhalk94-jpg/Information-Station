@@ -3,7 +3,7 @@ Roles and their permissions.
 Roles are either Reader, Journalist or Editor,
 with Readers only having 2 permissions,
 Journalists having 8 permissions,
-and Editors having 6 permissions.
+and Editors having 7 permissions.
 """
 
 from django.contrib.auth.models import Group, Permission
@@ -29,6 +29,7 @@ ROLE_PERMISSIONS = {
         "change_article",
         "delete_article",
         "view_newsletter",
+        "add_newsletter",
         "change_newsletter",
         "delete_newsletter",
     ],

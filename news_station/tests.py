@@ -159,6 +159,10 @@ class NewsletterTests(NoNetworkTestCase):
 
         publisher = Publisher.objects.create(name="Daily Planet")
         publisher.journalists.add(self.owner)
+        self.publisher = publisher
+        self.editor.editor_publisher = publisher
+        self.editor.save()
+
         self.approved = Article.objects.create(
             title="Approved",
             content="Body",
@@ -172,10 +176,15 @@ class NewsletterTests(NoNetworkTestCase):
             author=self.owner,
             publisher=publisher,
         )
-
         self.newsletter = Newsletter.objects.create(
             title="Weekly", description="Desc", author=self.owner
         )
+        self.editor_newsletter = Newsletter.objects.create(
+            title="House letter", author=self.editor, publisher=publisher
+        )
+        pk = self.editor_newsletter.pk
+        self.editor_edit_url = reverse("edit_newsletter", args=[pk])
+        self.editor_delete_url = reverse("delete_newsletter", args=[pk])
         self.newsletter.articles.add(self.approved)
 
         pk = self.newsletter.pk
@@ -216,21 +225,14 @@ class NewsletterTests(NoNetworkTestCase):
 
     def test_reader_cannot_create_newsletter(self):
         self.client.force_login(self.reader)
+        before = Newsletter.objects.count()
 
         get_response = self.client.get(self.create_url)
         post_response = self.client.post(self.create_url, self.form_data())
 
         self.assertEqual(get_response.status_code, 403)
         self.assertEqual(post_response.status_code, 403)
-        self.assertEqual(Newsletter.objects.count(), 1)
-
-    def test_editor_cannot_create_newsletter(self):
-        self.client.force_login(self.editor)
-
-        response = self.client.post(self.create_url, self.form_data("Fresh"))
-
-        self.assertEqual(response.status_code, 403)
-        self.assertFalse(Newsletter.objects.filter(title="Fresh").exists())
+        self.assertEqual(Newsletter.objects.count(), before)
 
     def test_anonymous_is_redirected_from_create(self):
         response = self.client.get(self.create_url)
@@ -278,15 +280,40 @@ class NewsletterTests(NoNetworkTestCase):
         self.newsletter.refresh_from_db()
         self.assertEqual(self.newsletter.title, "Weekly")
 
-    def test_editor_can_edit_any_newsletter_without_taking_it_over(self):
+    def test_editor_can_edit_their_publishers_newsletter(self):
         self.client.force_login(self.editor)
 
-        response = self.client.post(self.edit_url, self.form_data("Fixed"))
+        response = self.client.post(
+            self.editor_edit_url, self.form_data("Fixed")
+        )
 
-        self.assertRedirects(response, self.detail_url)
+        self.assertRedirects(
+            response,
+            reverse("newsletter_detail", args=[self.editor_newsletter.pk]),
+        )
+
+        self.editor_newsletter.refresh_from_db()
+        self.assertEqual(self.editor_newsletter.title, "Fixed")
+        self.assertEqual(self.editor_newsletter.author, self.editor)
+
+    def test_editor_cannot_edit_an_independent_newsletter(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.post(self.edit_url, self.form_data("Hacked"))
+
+        self.assertEqual(response.status_code, 404)
         self.newsletter.refresh_from_db()
-        self.assertEqual(self.newsletter.title, "Fixed")
-        self.assertEqual(self.newsletter.author, self.owner)
+        self.assertEqual(self.newsletter.title, "Weekly")
+
+    def test_editor_cannot_delete_an_independent_newsletter(self):
+        self.client.force_login(self.editor)
+
+        response = self.client.post(self.delete_url)
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(
+            Newsletter.objects.filter(pk=self.newsletter.pk).exists()
+        )
 
     def test_reader_cannot_edit_newsletter(self):
         self.client.force_login(self.reader)
@@ -327,14 +354,14 @@ class NewsletterTests(NoNetworkTestCase):
             Newsletter.objects.filter(pk=self.newsletter.pk).exists()
         )
 
-    def test_editor_can_delete_any_newsletter(self):
+    def test_editor_can_delete_their_publishers_newsletter(self):
         self.client.force_login(self.editor)
 
-        response = self.client.post(self.delete_url)
+        response = self.client.post(self.editor_delete_url)
 
         self.assertRedirects(response, self.list_url)
         self.assertFalse(
-            Newsletter.objects.filter(pk=self.newsletter.pk).exists()
+            Newsletter.objects.filter(pk=self.editor_newsletter.pk).exists()
         )
 
     def test_reader_cannot_delete_newsletter(self):
@@ -365,6 +392,32 @@ class NewsletterTests(NoNetworkTestCase):
 
         self.assertEqual(response.status_code, 403)
 
+    def test_editor_can_create_newsletter_for_their_publisher(self):
+        self.client.force_login(self.editor)
+
+        self.client.post(self.create_url, self.form_data("Fresh"))
+
+        created = Newsletter.objects.get(title="Fresh")
+        self.assertEqual(created.author, self.editor)
+        self.assertEqual(created.publisher, self.publisher)
+
+    def test_editor_without_publisher_cannot_create_newsletter(self):
+        self.client.force_login(make_user("lonely", "editor"))
+
+        response = self.client.get(self.create_url)
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_editor_form_offers_only_their_publishers_articles(self):
+        solo = Article.objects.create(
+            title="Solo", content="Body", author=self.other
+        )  # no publisher, so it is published immediately
+
+        offered = NewsletterForm(user=self.editor).fields["articles"].queryset
+
+        self.assertIn(self.approved, offered)
+        self.assertNotIn(solo, offered)
+
 
 class ReviewTests(NoNetworkTestCase):
 
@@ -390,7 +443,6 @@ class ReviewTests(NoNetworkTestCase):
             publisher=publisher,
             approved=True,
         )
-        # No publisher, so it is published immediately.
         Article.objects.create(
             title="Solo", content="Body", author=self.journalist
         )
