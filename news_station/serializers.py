@@ -17,6 +17,8 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class PublisherSerializer(serializers.ModelSerializer):
+    """Serialise a publisher with its editors and journalists."""
+
     editors = UserSerializer(many=True, read_only=True)
     journalists = UserSerializer(many=True, read_only=True)
 
@@ -26,6 +28,8 @@ class PublisherSerializer(serializers.ModelSerializer):
 
 
 class ArticleSerializer(serializers.ModelSerializer):
+    """Serialise an article; author and approver are read-only."""
+
     author = serializers.ReadOnlyField(source="author.username")
     approved_by = serializers.ReadOnlyField(
         source="approved_by.username", default=None
@@ -81,6 +85,7 @@ class ArticleSerializer(serializers.ModelSerializer):
 
 
 class NewsletterSerializer(serializers.ModelSerializer):
+    """Serialise a newsletter and its linked articles."""
     author = serializers.ReadOnlyField(source="author.username")
     publisher = serializers.ReadOnlyField(
         source="publisher.name", default=None
