@@ -1,4 +1,5 @@
 """Forms for creating and editing articles and newsletters."""
+
 from django import forms
 
 from .models import Article, Newsletter
