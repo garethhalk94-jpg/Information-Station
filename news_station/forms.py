@@ -1,3 +1,4 @@
+"""Forms for creating and editing articles and newsletters."""
 from django import forms
 
 from .models import Article, Newsletter
@@ -21,7 +22,7 @@ class ArticleForm(forms.ModelForm):
 
 
 class NewsletterForm(forms.ModelForm):
-    """Form for journalists adn editors to create or edit a newsletter."""
+    """Form for journalists and editors to create or edit a newsletter."""
 
     class Meta:
         model = Newsletter
