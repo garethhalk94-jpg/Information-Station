@@ -40,7 +40,7 @@ your versions match the ones the project was built and tested with.
 - news_station/         publishers, articles, newsletters, views, API, signals
 
 
-# Setup
+# Setup (venv)
 
 Every step has commands you can copy and paste. Run them in a terminal
 (PowerShell on Windows, Terminal on macOS or Linux).
@@ -168,6 +168,8 @@ DB_PASSWORD=the-password-you-chose-in-step-4
 DB_HOST=127.0.0.1
 DB_PORT=3306
 APPROVED_API_KEY='paste-the-generated-api-key-here'
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1
 ```
 
 Keep the single quotes around the secret key, and no spaces around `=`.
@@ -200,6 +202,52 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/ in your browser. Stop the server with `Ctrl+C` in the terminal.
 
+# Setup (Docker)
+
+Use this instead of the venv steps above if you have Docker installed.
+You do **not** need MariaDB on your machine. Docker runs it. Python is
+only needed to generate the keys in step 2.
+
+## 1. Get the code
+```
+git clone https://github.com/garethhalk94-jpg/Information-Station.git
+cd Information-Station
+```
+
+## 2. Create your `.env` file
+Follow **step 5 of the venv setup** to create `.env` and generate
+`SECRET_KEY` and `APPROVED_API_KEY`. Choose any `DB_PASSWORD`; Docker
+creates the database and user from these values. Keep the single
+quotes around the keys, because they can contain `$`.
+
+## 3. Build and start the containers
+```
+docker compose up --build
+```
+
+The first build takes a few minutes. When you see
+`Starting development server at http://0.0.0.0:8000/`, the site is
+running. The database tables are created automatically when the
+container starts. Emails sent to subscribers are printed in this terminal.
+
+## 4. Open the site
+Go to http://127.0.0.1:8000/ in your browser, then continue with
+**First-time set-up** below.
+
+On Docker Playground, set `ALLOWED_HOSTS=*` in `.env` and open the
+**8000** link that appears at the top of the page.
+
+To create an administrator (optional), open a second terminal in the
+same folder and run:
+```
+docker compose exec web python manage.py createsuperuser
+```
+
+## Stopping and restarting
+- Stop: `Ctrl+C`, or `docker compose down` from another terminal.
+- Start again: `docker compose up` (`--build` is only needed after code changes).
+- Wipe the database and start fresh: `docker compose down -v`
+
 ## First-time set-up
 
 Everything below is done on the website. No administrator is needed.
@@ -230,9 +278,11 @@ Copy `.env.example` to `.env` and fill in these values:
 | `DB_NAME` | MariaDB database name (`information_station`) |
 | `DB_USER` | MariaDB user created in step 4 |
 | `DB_PASSWORD` | Password for that user |
-| `DB_HOST` | Database host (`127.0.0.1`) |
+| `DB_HOST` | Database host (`127.0.0.1`; Docker sets this to `db` automatically) |
 | `DB_PORT` | Database port (`3306`) |
 | `APPROVED_API_KEY` | Shared key sent in the `X-API-Key` header when an approved article is logged to `/api/approved/` |
+| `DEBUG` | `True` for development (keeps CSS working with runserver) |
+| `ALLOWED_HOSTS` | Comma-separated hostnames, e.g. `localhost,127.0.0.1` (`*` on Docker Playground) |
 
 ## Roles and permissions
 | Role | View | Add | Change | Delete |
@@ -281,13 +331,22 @@ curl http://127.0.0.1:8000/api/articles/ -H "Authorization: Token <your-token>"
 | GET | `/api/publishers/` | Any logged-in user |
 | POST | `/api/approved/` | The site itself (requires `X-API-Key`) |
 
+## Documentation
+Sphinx documentation is in `docs/`. Open `docs/_build/html/index.html`
+in your browser. To rebuild it (venv activated):
+```
+cd docs
+.\make.bat html      # Windows
+make html            # macOS or Linux
+```
+
 ## Running the tests
 ```
 python manage.py test
 ```
 
-The tests create a temporary database called `test_information_station`
-for testing
+The tests create a temporary database called `test_information_station`.
+Run them with the venv setup; the Docker database user has no access to it.
 
 ## Design decisions
 - Independent articles (no publisher) are published immediately
