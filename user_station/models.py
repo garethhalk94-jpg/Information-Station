@@ -54,18 +54,26 @@ class CustomUser(AbstractUser):
 
     @property
     def is_reader(self):
+        """Return True if the user is a reader."""
+
         return self.role == self.Role.READER
 
     @property
     def is_editor(self):
+        """Return True if the user is a reader."""
+
         return self.role == self.Role.EDITOR
 
     @property
     def is_journalist(self):
+        """Return True if the user is a reader."""
+
         return self.role == self.Role.JOURNALIST
 
     @property
     def is_publisher(self):
+        """Return True if the user is a reader."""
+
         return self.role == self.Role.PUBLISHER
 
     def save(self, *args, **kwargs):
