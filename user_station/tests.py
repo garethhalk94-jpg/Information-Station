@@ -40,7 +40,10 @@ class RoleAndGroupTests(TestCase):
 
     def test_group_permission_counts(self):
         counts = {
-            "Readers": 2, "Journalists": 8, "Editors": 7, "Publishers": 2
+            "Readers": 2,
+            "Journalists": 8,
+            "Editors": 7,
+            "Publishers": 2,
         }
         self.assertEqual(set(counts), set(ROLE_PERMISSIONS))
         for name, expected in counts.items():

@@ -754,11 +754,21 @@ class SubscriptionTests(NoNetworkTestCase):
 class StaffManagementTests(TestCase):
     def setUp(self):
         User = get_user_model()
-        self.owner = User.objects.create_user("pub", password="x", role="publisher")
-        self.publisher = Publisher.objects.create(name="Daily", owner=self.owner)
-        self.editor = User.objects.create_user("ed", password="x", role="editor")
-        self.journalist = User.objects.create_user("jo", password="x", role="journalist")
-        self.reader = User.objects.create_user("rd", password="x", role="reader")
+        self.owner = User.objects.create_user(
+            "pub", password="x", role="publisher"
+        )
+        self.publisher = Publisher.objects.create(
+            name="Daily", owner=self.owner
+        )
+        self.editor = User.objects.create_user(
+            "ed", password="x", role="editor"
+        )
+        self.journalist = User.objects.create_user(
+            "jo", password="x", role="journalist"
+        )
+        self.reader = User.objects.create_user(
+            "rd", password="x", role="reader"
+        )
         self.client.login(username="pub", password="x")
 
     def add(self, username, role):

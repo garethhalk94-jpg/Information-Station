@@ -343,9 +343,7 @@ def create_newsletter(request):
     """Create a newsletter owned by the logged-in journalist or editor."""
 
     if request.user.is_editor and request.user.editor_publisher_id is None:
-        raise PermissionDenied(
-            "Ask a publisher to add you as an editor."
-        )
+        raise PermissionDenied("Ask a publisher to add you as an editor.")
 
     if request.method == "POST":
         form = NewsletterForm(

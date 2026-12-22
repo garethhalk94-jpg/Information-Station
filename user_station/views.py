@@ -37,7 +37,8 @@ REGISTRATION_ROLES = [
 
 
 def validate_registration(
-        username, email, password, password_confirm, role, publisher_name=""):
+    username, email, password, password_confirm, role, publisher_name=""
+):
     """
     Check the registration details and return a list of error messages.
 
@@ -83,7 +84,8 @@ def validate_registration(
 
 
 def render_registration_errors(
-        request, errors, username, email, role, publisher_name=""):
+    request, errors, username, email, role, publisher_name=""
+):
     """
     Show the registration form again with errors and the entered data
     """
@@ -144,7 +146,10 @@ def register(request):
         return render_registration_errors(
             request,
             ["Username is already in use."],
-            username, email, role, publisher_name,
+            username,
+            email,
+            role,
+            publisher_name,
         )
 
     login(request, user)
